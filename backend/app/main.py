@@ -4,9 +4,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import Settings
-from app.core.http import configure_http
+from app.core.http import configure_http, error
 from app.db.engine import build_engine
 from app.health import router
+from app.modules.auth.routes import router as auth_router
+from app.modules.auth.security import Limiter, decode
+from app.modules.projects.routes import router as projects_router
 from app.storage.layout import prepare_storage
 
 
@@ -23,12 +26,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             app.state.engine.dispose()
 
     app = FastAPI(title="DataMind AI", version="0.1.0", lifespan=lifespan)
+    app.state.settings = settings
+    app.state.limiter = Limiter()
+
+    @app.middleware("http")
+    async def authentication(request, call_next):
+        if (
+            request.method not in ("GET", "HEAD", "OPTIONS")
+            and request.headers.get("origin") not in settings.cors_origins
+        ):
+            return error(request, 403, "origin", "Untrusted request origin.")
+        request.state.identity = decode(request)
+        return await call_next(request)
+
     configure_http(app)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_credentials=True,
+        allow_headers=["Content-Type", "X-CSRF-Token"],
         expose_headers=["X-Request-ID"],
     )
     app.include_router(router, prefix="/api/v1")
+    app.include_router(auth_router, prefix="/api/v1")
+    app.include_router(projects_router, prefix="/api/v1")
     return app

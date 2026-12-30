@@ -1,6 +1,8 @@
 from pathlib import Path
+from secrets import token_urlsafe
+from urllib.parse import urlsplit
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
@@ -10,8 +12,32 @@ class Settings(BaseSettings):
         env_file=".env", extra="ignore", hide_input_in_errors=True
     )
     database_url: SecretStr
+    jwt_secret: SecretStr = Field(
+        default_factory=lambda: SecretStr(token_urlsafe(48)), min_length=32
+    )
+    secure_cookies: bool = False
+    web_origin: str = "http://localhost:3000"
+    access_minutes: int = Field(default=10, ge=1, le=30)
     storage_root: Path = Path("./storage")
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+    @field_validator("web_origin", "cors_origins")
+    @classmethod
+    def validate_origins(cls, value):
+        for origin in [value] if isinstance(value, str) else value:
+            parsed = urlsplit(origin)
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.hostname
+                or parsed.username is not None
+                or "*" in origin
+                or origin != f"{parsed.scheme}://{parsed.netloc}"
+                or any(c.isspace() for c in origin)
+            ):
+                raise ValueError(
+                    "Expected an explicit HTTP origin without a trailing slash"
+                )
+        return value
 
     @field_validator("database_url")
     @classmethod

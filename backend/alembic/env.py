@@ -1,6 +1,7 @@
 from alembic import context
 from app.core.config import Settings
-from app.db.engine import Base, build_engine
+from app.db.engine import build_engine
+from app.db.models import Base
 
 settings = Settings()
 if context.is_offline_mode():

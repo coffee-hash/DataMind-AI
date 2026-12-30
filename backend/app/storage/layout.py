@@ -3,7 +3,7 @@ from pathlib import Path
 
 def prepare_storage(root: Path) -> None:
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    for folder in ("incoming", "tmp", "projects"):
+    for folder in ("incoming", "tmp", "projects", "outbox"):
         path = root / folder
         if path.is_symlink():
             raise ValueError("Storage subdirectories cannot be symlinks")

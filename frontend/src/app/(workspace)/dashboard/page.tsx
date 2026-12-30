@@ -12,6 +12,8 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Dialog } from "radix-ui";
+import Link from "next/link";
+import { useIdentity } from "@/features/auth/session";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -122,6 +124,7 @@ function HealthCard({
   );
 }
 export default function Dashboard() {
+  const user = useIdentity().data;
   const api = useHealth("/health");
   const db = useHealth("/health/db");
   const interval = useWorkspace((s) => s.interval);
@@ -177,10 +180,23 @@ export default function Dashboard() {
       <Card>
         <EmptyState
           icon={<FolderOpen className="text-accent" size={34} />}
-          title="Projects are coming soon"
+          title={user ? "Your private workspace" : "Private projects"}
         >
-          You’ll be able to organize datasets, models and reports in private
-          projects here.
+          {user
+            ? "Create and manage your projects."
+            : "Sign in to create and manage your projects."}
+          <div className="mt-4 flex gap-3 justify-center">
+            <Button asChild>
+              <Link href={user ? "/projects" : "/sign-in"}>
+                {user ? "View projects" : "Sign in"}
+              </Link>
+            </Button>
+            {!user && (
+              <Button asChild variant="outline">
+                <Link href="/register">Create account</Link>
+              </Button>
+            )}
+          </div>
         </EmptyState>
       </Card>
     </>

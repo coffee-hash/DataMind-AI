@@ -13,7 +13,7 @@ A local, no-code workspace for tabular data science. The design follows a datase
 - [Navigation and interaction](docs/ui-design.md)
 - [Delivery and testing](docs/development-roadmap.md)
 
-## Local development • Phase 2
+## Local development • Phase 3
 
 Use Node 24 with npm, Python 3.12 with uv, and a running PostgreSQL 17 server. These are the versions used for validation. No containers or model credentials are required. Run commands from the repository root unless specified. Keep both development servers local.
 
@@ -41,7 +41,7 @@ uv run alembic upgrade head
 uv run uvicorn app.main:create_app --factory --reload --no-access-log
 ```
 
-The API listens on loopback port 8000. Inspect /docs for the live OpenAPI contract. The baseline migration records a revision without creating future domain tables. To add a migration later, import new models into Alembic metadata, run uv run alembic revision --autogenerate -m "description" and review the generated operations before applying.
+The API listens on loopback port 8000. Inspect /docs for the live OpenAPI contract. The identity migration creates users, sessions, password_reset_tokens and projects. Never downgrade an installation with data you need to retain. To add a migration later, import new models into Alembic metadata, run uv run alembic revision --autogenerate -m "description" and review the generated operations before applying.
 
 ### 3. Start the web app in another terminal
 
@@ -52,7 +52,22 @@ cp -n .env.example .env.local
 npm run dev
 ```
 
-Use localhost port 3000. The home route is / and the workspace is /dashboard. Next.js rewrites /api/v1 requests to API_ORIGIN, defaulting to loopback port 8000. Restart Next after changing it and rebuild for a production run. This setting is server-side. Never put credentials in NEXT_PUBLIC variables.
+Use localhost port 3000. The home route is / and service health is public at /dashboard. Open /register to create an account or /sign-in to return. Private work starts at /projects. Next.js rewrites /api/v1 requests to API_ORIGIN, defaulting to loopback port 8000. Restart Next after changing it and rebuild for a production run. This setting is server-side. Never put credentials in NEXT_PUBLIC variables.
+
+### Accounts and security
+
+- The browser uses the same-origin Next.js proxy. Keep WEB_ORIGIN set to the exact web origin for reset links, and list trusted frontend origins in CORS_ORIGINS. Use one consistent hostname. Cookies for localhost and 127.0.0.1 are separate.
+- Set JWT_SECRET in backend/.env to a fresh high-entropy value. For a new .env without that variable, run the following once in backend. It appends the generated key without echoing it. Keep it private. If omitted, a random process key invalidates existing logins on restart.
+
+```sh
+uv run python -c 'import secrets; open(".env", "a").write("\nJWT_SECRET=" + secrets.token_urlsafe(48) + "\n")'
+chmod 600 .env
+```
+
+- Use one API process for local development. Argon2id hashes passwords. Login accepts eight attempts per normalized email per rolling minute with a global cap of 100 login attempts per process. Limits reset on restart. The access JWT lasts 10 minutes by default. Session expiry is absolute at 14 days. Only the latest opaque refresh token is accepted. Both cookies are HttpOnly and SameSite Strict. Set SECURE_COOKIES=true under HTTPS. Plain loopback HTTP is for local use only.
+- /profile edits the display name. Email is the immutable sign-in identifier. /account lists active browser sessions, lets you revoke another session and changes your password. Both password changes and resets invalidate every session and outstanding reset link for that account.
+- Use /forgot-password to request a reset. Open the newest matching file in backend/storage/outbox (or STORAGE_ROOT/outbox), then use its full link including the fragment. The file is local mail for development and contains a sensitive bearer link. Delete it after use. Only the latest link works, once, for 20 minutes. No external mail is sent. The API never serves the outbox.
+- Projects belong to the authenticated user. Names must be unique per owner ignoring case. Use /projects/new to create a project and select a project to edit or permanently delete it. Deletion is synchronous while projects contain metadata only.
 
 ### 4. Check the connection
 
@@ -70,7 +85,9 @@ Both should return status ok. The second performs SELECT 1. If the first fails, 
 (cd frontend && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build)
 ```
 
-The configured PostgreSQL test skips when no .env or DATABASE_URL exists. A full check requires the database. To run Chromium tests with both services running:
+The configured PostgreSQL test skips when no .env or DATABASE_URL exists. A full check requires the database. Identity tests create and drop a unique PostgreSQL schema. The configured role needs CREATE on the database. Browser tests register real randomized accounts and create projects and reset emails. Run against a disposable local database. To use one, create a separate database owned by the application role, export its DATABASE_URL in the API terminal, then run migrations and launch both services as above. Set TEST_OUTBOX to the matching absolute outbox path in the frontend terminal if using custom storage.
+
+To run Chromium tests with both services running:
 
 ```sh
 cd frontend
@@ -78,4 +95,4 @@ npx playwright install chromium
 npm run e2e
 ```
 
-Alternatively set CHROMIUM_PATH to an installed Chromium executable and skip the download. To test the production build alongside development, run npm run start -- -p 3001 after building, then set E2E_BASE_URL=http://localhost:3001 for npm run e2e. Stop foreground servers with Ctrl+C. Use npm run format in frontend and uv run ruff format in backend to apply formatting.
+Alternatively set CHROMIUM_PATH to an installed Chromium executable and skip the download. To test the production build alongside development, add http://localhost:3001 to the backend CORS_ORIGINS JSON list and restart the API. Then run npm run start -- -p 3001 after building, then set E2E_BASE_URL=http://localhost:3001 for npm run e2e. Stop foreground servers with Ctrl+C. Use npm run format in frontend and uv run ruff format in backend to apply formatting.

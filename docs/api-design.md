@@ -1,24 +1,32 @@
 # API contract
 
-All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Only the two health routes ship in Phase 2. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
+All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Health, identity, sessions and project CRUD ship through Phase 3. Dataset and job contracts are planned. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
 
 |Method and path|Input|Success body|
 |---|---|---|
 |GET /health|none|{"status":"ok","service":"datamind-api"}|
 |GET /health/db|none|{"status":"ok","database":"postgresql"} after SELECT 1|
-|POST /auth/register|email, password (12–128 chars)|201 id, email|
-|POST /auth/login|email, password|user {id,email}, csrf_token, expires_at and session cookies|
+|POST /auth/register|email, password (12–128 chars), optional name|201 Profile|
+|POST /auth/login|email, password|user (Profile), csrf_token, expires_at and session cookies|
 |POST /auth/refresh|refresh cookie and CSRF header|rotated cookies, csrf_token, expires_at|
 |POST /auth/logout|session and CSRF header|204|
-|GET /auth/me|session|id, email, csrf_token|
+|GET /auth/me|session|Profile plus csrf_token|
+|PATCH /auth/me|name (1–80 trimmed chars)|Profile|
+|POST /auth/change-password|current_password, new_password|204 and all sessions revoked|
+|POST /auth/forgot-password|email|202 {message} regardless of account presence|
+|POST /auth/reset-password|token, new_password|204 and all sessions revoked|
+|GET /auth/sessions|session|{items: [{id, device, current, created_at, expires_at}]} for active sessions|
+|DELETE /auth/sessions/{id}|session|204 and session revoked|
 |GET /projects|list parameters|list of Project|
-|POST /projects|name (trimmed 1–100)|201 Project {id,name,created_at}|
+|POST /projects|name (trimmed 1–100), optional description (≤1000)|201 Project {id,name,description,created_at,updated_at}|
+
+Profile contains id, email, name and created_at. Email is normalized and immutable. For every write include an Origin matching CORS_ORIGINS, even from a CLI. Use the HttpOnly dm_access cookie for private endpoints. The rotation endpoint uses dm_refresh instead. Copy dm_csrf into X-CSRF-Token for authenticated writes, including refresh. Login, registration and reset flows require a trusted Origin and no session. An expired access cookie permits one refresh and one retry. The browser client serializes renewal. A project list cursor is the last visible project UUID. Foreign IDs including cursors and session IDs yield 404. No request accepts an owner field.
 
 Below, P means /projects/{project_id}. Require the session cookie and X-CSRF-Token on authenticated writes. Validate Origin on all browser writes. Resolve scope before resource validation. Job means 202 with {id,kind,state,stage,progress,seq} and Location pointing to P/jobs/{id}. GET job also includes error_code and result, nullable until terminal. Result contains resource_type and id. Long operations return Job.
 
 |Method and path|Input|Success body|
 |---|---|---|
-|GET, PATCH, DELETE P|none, {name}, none respectively|Project, Project, Job for purge|
+|GET, PATCH, DELETE P|none, one or both of name and description, none respectively|Project, Project, 204 (metadata only until artifact storage ships)|
 |POST P/datasets|multipart file, name|Job for ingest|
 |GET P/datasets|list parameters|list of {id,name,bytes,ingest_id}|
 |GET P/datasets/{id}/versions|list parameters|list of {id,dataset_id,parent_id,columns,row_count,recipe}|

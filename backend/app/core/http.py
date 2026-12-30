@@ -29,7 +29,18 @@ def error(request: Request, status: int, code: str, message: str, headers=None):
     )
 
 
+class Problem(Exception):
+    def __init__(self, status: int, code: str, message: str):
+        self.status = status
+        self.code = code
+        self.message = message
+
+
 def configure_http(app: FastAPI):
+    @app.exception_handler(Problem)
+    async def problem(request: Request, exc: Problem):
+        return error(request, exc.status, exc.code, exc.message)
+
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException):
         if exc.status_code == 503:

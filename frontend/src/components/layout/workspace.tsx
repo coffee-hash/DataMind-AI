@@ -13,7 +13,11 @@ import {
   FileText,
   ListChecks,
   House,
+  UserRound,
+  Settings,
 } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { AccountControl, PrivateContent } from "@/features/auth/session";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -21,8 +25,13 @@ import { useWorkspace } from "@/stores/workspace";
 import { ThemeToggle } from "./theme";
 import { Brand } from "./brand";
 
+const pages = [
+  ["Dashboard", LayoutDashboard, "/dashboard"],
+  ["Projects", FolderKanban, "/projects"],
+  ["Profile", UserRound, "/profile"],
+  ["Settings", Settings, "/account"],
+] as const;
 const modules = [
-  ["Projects", FolderKanban],
   ["Datasets", Database],
   ["Exploration", ChartColumn],
   ["Training", BrainCircuit],
@@ -38,21 +47,34 @@ function Navigation({
   compact?: boolean;
   onNavigate?: () => void;
 }) {
+  const path = usePathname();
   return (
     <nav
       aria-label="Workspace"
       className="flex flex-col gap-1 text-sm font-medium"
     >
-      <Link
-        aria-current="page"
-        onClick={onNavigate}
-        href="/dashboard"
-        aria-label="Dashboard"
-        className="flex gap-3 rounded-lg items-center text-accent bg-blue-500/10 px-3 h-11"
-      >
-        <LayoutDashboard size={19} />
-        {!compact && "Dashboard"}
-      </Link>
+      {pages.map(([label, Icon, href]) => {
+        const active = path === href || path.startsWith(href + "/");
+        return (
+          <Link
+            key={href}
+            aria-current={active ? "page" : undefined}
+            onClick={onNavigate}
+            href={href}
+            aria-label={label}
+            title={label}
+            className={
+              "flex gap-3 rounded-lg items-center px-3 h-11 " +
+              (active
+                ? "text-accent bg-blue-500/10"
+                : "text-subtle hover:bg-muted")
+            }
+          >
+            <Icon size={19} />
+            {!compact && label}
+          </Link>
+        );
+      })}
       {compact ? (
         <hr className="my-4" />
       ) : (
@@ -84,6 +106,7 @@ function Navigation({
   );
 }
 export function Workspace({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
   const { collapsed, toggle } = useWorkspace();
   const [drawerOpen, setDrawerOpen] = useState(false);
   return (
@@ -130,15 +153,20 @@ export function Workspace({ children }: { children: React.ReactNode }) {
           >
             <Navigation onNavigate={() => setDrawerOpen(false)} />
           </Modal>
-          <span className="font-medium text-sm text-subtle">Workspace</span>
-          <span className="text-subtle">/</span>
-          <span className="font-semibold text-sm">Dashboard</span>
-          <div className="ml-auto">
+          <span className="hidden sm:block font-medium text-sm text-subtle">
+            Workspace
+          </span>
+          <span className="hidden sm:block text-subtle">/</span>
+          <span className="font-semibold text-sm">
+            {pages.find(([, , href]) => path.startsWith(href))?.[0]}
+          </span>
+          <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
+            <AccountControl />
           </div>
         </header>
         <main className="max-w-[1200px] mx-auto p-5 md:p-10 lg:p-12">
-          {children}
+          <PrivateContent>{children}</PrivateContent>
         </main>
       </div>
     </div>

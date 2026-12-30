@@ -30,3 +30,20 @@ The development browser run initially stalled during hydration. The local host c
 ### Boundary
 
 The dashboard is public and contains no user data. No account or project tables exist yet. Disabled navigation marks future work. Upload, analysis, training, prediction, assistant, reporting, jobs and WebSockets are design only. Phase 3 is authentication, sessions and project isolation. It has not started.
+
+## Phase 3 • Authentication and project ownership complete
+
+Implemented account registration, sign-in and sign-out, display name editing, password change, local reset mail, active session listing and revocation. Private pages require a verified session. The original public dashboard keeps its service probes. The projects dashboard supports creation, cursor pagination, details, editing and confirmed deletion.
+
+Revision 25432dfa88d0 adds users, sessions, password_reset_tokens and projects. Authentication middleware validates the JWT and write origins. Protected endpoints check active database sessions and session-bound CSRF proofs. Passwords use Argon2id. Database records contain digests of refresh and reset tokens. Project ownership comes exclusively from the verified session. Foreign project reads, edits, deletions and cursor requests return 404.
+
+### Verification
+
+- Pytest passed 13 tests with PostgreSQL. Coverage includes expired access and refresh credentials, single-use reset links, invalidated previous links, session revocation, login limits, CSRF, ownership and Phase 2 health behavior.
+- Vitest passed 4 tests. All 6 Playwright Chromium tests passed in both development and production builds. Two isolated browser contexts created independent projects, tried each other's URLs and verified access denial. A development run initially timed out during form interactions. Submission now waits for client hydration.
+- Alembic upgrade, downgrade to the Phase 2 revision and re-upgrade passed in an isolated database. Alembic detected no pending model changes. Next.js build, TypeScript, ESLint, Prettier and Ruff checks passed.
+- [Local setup and verification commands](README.md) include environment settings, outbox usage and test isolation. The updated diagrams render and documentation links resolve.
+
+### Scope and limitations
+
+The email adapter writes local files only. Treat the outbox as sensitive. The rate limiter is process-local. Account email is immutable. Deletion is synchronous because there are no dataset or model artifacts yet. Browser verification covered Chromium. Phase 4 background jobs and progress tracking have not started.

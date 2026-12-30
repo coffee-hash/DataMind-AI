@@ -63,6 +63,12 @@ export default function Home() {
             </a>
           </nav>
           <div className="flex gap-2 sm:gap-5 items-center">
+            <Link
+              className="hidden lg:block text-sm font-medium hover:text-accent"
+              href="/sign-in"
+            >
+              Sign in
+            </Link>
             <ThemeToggle />
             <Button asChild className="max-sm:px-2.5 max-sm:text-xs">
               <Link href="/dashboard">
@@ -163,8 +169,8 @@ export default function Home() {
             ))}
           </ol>
           <p className="mt-10 text-sm text-subtle">
-            This workflow is in development. The dashboard currently shows live
-            service health.
+            This workflow is in development. The dashboard now links to private
+            projects and shows live service health.
           </p>
         </section>
       </main>

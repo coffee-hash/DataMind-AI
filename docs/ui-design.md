@@ -1,12 +1,15 @@
 # Interface map
 
-The public home at / explains the workflow and opens /dashboard. The shell has an expandable desktop rail and a focus-trapped mobile drawer, breadcrumb header, light/dark control and accessible status labels. Phase 2 shows service information only. Label future navigation clearly and do not fabricate activity.
+The public home at / explains the workflow and opens /dashboard. The shell has an expandable desktop rail and a focus-trapped mobile drawer, breadcrumb header, light/dark control and accessible status labels. The dashboard stays public and shows service information. Private pages wait for a verified session and redirect guests to sign-in. Label future navigation clearly and do not fabricate activity.
 
 |Route|Purpose and primary action|
 |---|---|
-|/register, /sign-in, /account|Account creation, access and session management|
+|/register, /sign-in|Account creation and access|
+|/forgot-password, /reset-password|Request and redeem a single-use link|
+|/profile, /account|Change display name, change password and revoke other sessions|
+|/projects/new, /projects/[projectId]|Create, inspect, edit or confirm project deletion|
 |/dashboard, /projects|Service status, then owned projects and creation|
-|/projects/[projectId]/overview|Active version, recent jobs and next action|
+|/projects/[projectId]/overview (planned)|Active version, recent jobs and next action|
 |…/datasets|Upload, validation feedback and version picker|
 |…/datasets/[datasetId]/preview|Paginated table, types and missing counts|
 |…/datasets/[datasetId]/clean|Ordered recipe, before/after preview and commit|
