@@ -311,7 +311,7 @@ test("AutoML suggests a task and persists the holdout result", async ({
   page,
   baseURL,
 }) => {
-  test.setTimeout(90000);
+  test.setTimeout(150000);
   await openHub(page, baseURL!);
   await page.getByRole("link", { name: /Dataset library/ }).click();
   await page.getByRole("button", { name: "Import Iris" }).click();
@@ -332,4 +332,33 @@ test("AutoML suggests a task and persists the holdout result", async ({
   expect(streamed).toBe(true);
   await page.reload();
   await expect(page.locator("tbody tr")).toHaveCount(3);
+  await page.getByRole("link", { name: "Evaluate & optimize" }).click();
+  await page.getByLabel("Tune Decision tree").check();
+  await page.getByLabel("Search method").selectOption("optuna");
+  await page.getByLabel("Trial cap per model").fill("2");
+  await page.getByRole("button", { name: "Run evaluation" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Model leaderboard" }),
+  ).toBeVisible({ timeout: 60000 });
+  await expect(page.getByText("View 2 trials in run order")).toBeVisible();
+  await page.getByLabel("Rank by").selectOption("log loss");
+  await expect(page.getByText(/Lower is better/)).toBeVisible();
+  await expect(page.getByText("Confusion matrix").first()).toBeVisible();
+  await expect(
+    page.locator(".js-plotly-plot .scatterlayer").first(),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Select Decision tree · tuned" })
+    .click();
+  await expect(
+    page.getByText("Final model · Decision tree · tuned"),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByText("Final model · Decision tree · tuned"),
+  ).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 850 });
+  await expect
+    .poll(() => page.evaluate(() => document.body.scrollWidth))
+    .toBeLessThanOrEqual(390);
 });

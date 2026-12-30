@@ -135,6 +135,8 @@ class Experiment(Record):
 
 
 class TrainingJob(Record):
+    selected_model: Mapped[UUID | None]
+    trials: Mapped[list | None] = mapped_column(JSON)
     __tablename__ = "training_jobs"
     experiment_id: Mapped[UUID] = mapped_column(
         ForeignKey("experiments.id", ondelete="CASCADE"), unique=True
@@ -146,6 +148,7 @@ class TrainingJob(Record):
 
 
 class TrainedModel(Record):
+    report: Mapped[dict | None] = mapped_column(JSON)
     __tablename__ = "trained_models"
     job_id: Mapped[UUID] = mapped_column(
         ForeignKey("training_jobs.id", ondelete="CASCADE"), index=True

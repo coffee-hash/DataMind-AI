@@ -12,13 +12,14 @@ Deliver in order. Each phase ends with a runnable check where applicable, update
 |6|Preprocessing and feature engineering (F04a)|Immutable cleanup, recipe replay, target protection, chronological and grouped splits, training-only transformations and sampling|
 |7|Automated EDA and interactive visualization (F05)|Reference statistics, bounded plots, hypothesis tests, dashboard persistence, isolation and PNG export|
 |8|AutoML Studio (F06)|Fold isolation, baseline comparisons, chronological evaluation, cancellation, live progress and saved artifacts|
-|9|PyTorch training (F06)|Tiny CPU fits, checkpoint reload, cancellation and parity|
-|10|Prediction and explanation (F07)|Reload parity, incompatible schema and attribution checks|
-|11|Grounded assistant (F08)|Citation checks, prompt injection, abstention and offline behavior|
-|12|Reports (F09)|Self-contained safe export and reproducible provenance|
-|13|Hardening (N01–06)|Accessibility, recovery, load and complete user journey|
+|9|Evaluation and optimization (F06)|Identical validation folds, untouched holdout, trial history, metric direction and final selection|
+|10|PyTorch training (F06)|Tiny CPU fits, checkpoint reload, cancellation and parity|
+|11|Prediction and explanation (F07)|Reload parity, incompatible schema and attribution checks|
+|12|Grounded assistant (F08)|Citation checks, prompt injection, abstention and offline behavior|
+|13|Reports (F09)|Self-contained safe export and reproducible provenance|
+|14|Hardening (N01–06)|Accessibility, recovery, load and complete user journey|
 
-The Phase 5 brief prioritizes [data quality](profiling.md). Durable job execution (F10) remains a prerequisite for long-running work. Schedule it before operations that need cancellation or recovery and verify lease recovery, concurrent claims, WebSocket authorization and polling. Phases 5–7 use the bounded synchronous import worker. The Phase 7 brief prioritizes the [exploration studio](exploration.md). Phase 8 adds [classical training](automl.md) with one supervised local process and persisted progress. General-purpose editing, tuning and durable job queues remain planned.
+The Phase 5 brief prioritizes [data quality](profiling.md). Durable job execution (F10) remains a prerequisite for long-running work. Schedule it before operations that need cancellation or recovery and verify lease recovery, concurrent claims, WebSocket authorization and polling. Phases 5–7 use the bounded synchronous import worker. The Phase 7 brief prioritizes the [exploration studio](exploration.md). Phase 8 adds [classical training](automl.md) with one supervised local process and persisted progress. Phase 9 adds [validation reports, tuning and model selection](evaluation.md). General-purpose editing and durable job queues remain planned.
 
 ## Test strategy
 

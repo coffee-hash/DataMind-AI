@@ -12,12 +12,13 @@ A local, no-code workspace for tabular data science. The design follows a datase
 - [Preprocessing and feature engineering](docs/preprocessing.md)
 - [Exploration studio and statistical tests](docs/exploration.md)
 - [AutoML Studio](docs/automl.md)
+- [Model evaluation and optimization](docs/evaluation.md)
 - [Training and inference](docs/ml-workflow.md)
 - [Grounded assistant](docs/ai-architecture.md)
 - [Navigation and interaction](docs/ui-design.md)
 - [Delivery and testing](docs/development-roadmap.md)
 
-## Local development • Phase 8
+## Local development • Phase 9
 
 Use Node 24 with npm, Python 3.12 with uv, and a running PostgreSQL 17 server. These are the versions used for validation. No containers or model credentials are required. Run commands from the repository root unless specified. Keep both development servers local.
 
@@ -122,3 +123,16 @@ If port 8000 is reserved, use `uv run uvicorn app.main:create_app --factory --po
 ### Phase 8 • AutoML Studio
 
 On an existing installation run `(cd backend && uv sync --locked && uv run alembic upgrade head)` and `(cd frontend && npm ci)`. Start one API process and the web app as above. From **Dataset Hub → Train**, select a version, target and candidates. Start training, watch progress and compare validation metrics with the winner's final test result. See [AutoML Studio](docs/automl.md) for splitting, assumptions and resource limits.
+
+### Phase 9 • Model evaluation and optimization
+
+For an existing installation, update dependencies and apply the new migration. Use the database and environment configuration above. Run the API and frontend in separate terminals.
+
+```sh
+(cd backend && uv sync --locked && uv run alembic upgrade head)
+(cd frontend && npm ci)
+(cd backend && uv run uvicorn app.main:create_app --factory --port 8018 --no-access-log)
+(cd frontend && API_ORIGIN=http://127.0.0.1:8018 npm run dev)
+```
+
+Open a completed run in **AutoML Studio → Evaluate & optimize**. Select optional tuning candidates, run the evaluation and rank the results by a validation metric. Compare two models and save the final selection. The [evaluation guide](docs/evaluation.md) explains metrics, search limits and how the holdout is protected.

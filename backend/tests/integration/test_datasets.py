@@ -459,6 +459,32 @@ def test_training(client, tmp_path):
     assert sum("test" in r for r in data["results"]) == 1
     assert len(list(tmp_path.rglob("*.joblib"))) == 3
     assert ok(c.get(path))["jobs"][0] == data
+    time.sleep(0.3)
+    assert c.post(job + "/evaluate", json={"tune": ["ARIMA"]}).status_code == 422
+    run = c.post(
+        job + "/evaluate", json={"method": "grid", "tune": ["KNN"], "trials": 2}
+    )
+    assert run.status_code == 202, run.text
+    review = path + "/" + run.json()["id"]
+    with c.websocket_connect(
+        review + "/events", headers={"origin": "http://localhost:3000"}
+    ) as ws:
+        while True:
+            state = ws.receive_json()
+            if state["state"] not in ("queued", "running"):
+                break
+    details = ok(c.get(review))
+    assert details["state"] == "completed", details
+    assert len(details["trials"]) == 2
+    assert all("test" not in item for item in details["results"])
+    assert "matrix" in details["results"][0]["report"]["plot"]
+    assert c.post(review + "/select/" + data["results"][0]["id"]).status_code == 422
+    chosen = details["results"][0]["id"]
+    assert ok(c.post(review + "/select/" + chosen))["selected"] == chosen
+    assert ok(c.get(review))["selected"] == chosen
     workspace(c, "other@example.com")
+    assert c.get(review).status_code == 404
+    assert c.post(job + "/evaluate", json={}).status_code == 404
+    assert c.post(review + "/select/" + chosen).status_code == 404
     assert c.get(job).status_code == 404
     assert c.post(job + "/cancel").status_code == 404

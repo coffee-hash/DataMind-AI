@@ -1,3 +1,4 @@
+import hashlib
 import json
 import resource
 import sys
@@ -24,8 +25,15 @@ def main():
     from .engine import run
     from .spec import Plan
 
-    p = Plan.model_validate(request["plan"])
+    config = request["plan"]
+    options = config.pop("review", None)
+    config.pop("source_job", None)
+    p = Plan.model_validate(config)
     try:
+        if options:
+            with Path(request["path"]).open("rb") as f:
+                if hashlib.file_digest(f, "sha256").hexdigest() != request["digest"]:
+                    raise Invalid("Dataset content changed since training.")
         cols = p.features + [
             k for k in (p.target, p.time, request["recipe"].get("group")) if k
         ]
@@ -34,6 +42,19 @@ def main():
             .read(columns=cols, use_threads=False)
             .to_pandas()
         )
+        if options:
+            from .review import review
+            from .spec import Review
+
+            review(
+                df,
+                p,
+                request["recipe"],
+                Path(request["folder"]),
+                emit,
+                Review.model_validate(options),
+            )
+            return
         run(df, p, request["recipe"], Path(request["folder"]), emit)
     except Invalid as exc:
         emit({"failed": str(exc)})

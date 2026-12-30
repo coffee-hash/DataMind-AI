@@ -84,7 +84,8 @@ function Navigation({
           aria-current={
             path.includes("/datasets") &&
             !path.endsWith("/explore") &&
-            !path.endsWith("/train")
+            !path.endsWith("/train") &&
+            !path.endsWith("/evaluate")
               ? "page"
               : undefined
           }
@@ -92,7 +93,8 @@ function Navigation({
             "flex gap-3 rounded-lg items-center px-3 h-11 " +
             (path.includes("/datasets") &&
             !path.endsWith("/explore") &&
-            !path.endsWith("/train")
+            !path.endsWith("/train") &&
+            !path.endsWith("/evaluate")
               ? "text-accent bg-blue-500/10"
               : "text-subtle hover:bg-muted")
           }
@@ -135,6 +137,23 @@ function Navigation({
         >
           <BrainCircuit size={19} />
           {!compact && "AutoML"}
+        </Link>
+      )}
+      {dataset && (
+        <Link
+          onClick={onNavigate}
+          href={dataset + "/evaluate"}
+          aria-label="Evaluation"
+          aria-current={path.endsWith("/evaluate") ? "page" : undefined}
+          className={
+            "flex gap-3 rounded-lg items-center px-3 h-11 " +
+            (path.endsWith("/evaluate")
+              ? "text-accent bg-blue-500/10"
+              : "text-subtle hover:bg-muted")
+          }
+        >
+          <Boxes size={19} />
+          {!compact && "Evaluation"}
         </Link>
       )}
       {compact ? (
@@ -221,11 +240,13 @@ export function Workspace({ children }: { children: React.ReactNode }) {
           <span className="hidden sm:block text-subtle">/</span>
           <span className="font-semibold text-sm">
             {path.includes("/datasets")
-              ? path.endsWith("/train")
-                ? "AutoML"
-                : path.endsWith("/explore")
-                  ? "Exploration"
-                  : "Dataset Hub"
+              ? path.endsWith("/evaluate")
+                ? "Evaluation"
+                : path.endsWith("/train")
+                  ? "AutoML"
+                  : path.endsWith("/explore")
+                    ? "Exploration"
+                    : "Dataset Hub"
               : pages.find(([, , href]) => path.startsWith(href))?.[0]}
           </span>
           <div className="ml-auto flex items-center gap-2">

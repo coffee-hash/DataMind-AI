@@ -146,3 +146,22 @@ Use one local API process with one training slot. Interrupted jobs do not resume
 Majority and mean references now fit the original training-fold targets independently of candidate preprocessing. Class weighting, SMOTE, oversampling and undersampling can no longer change the reference class. A holdout perturbation test verifies identical validation scores and winner selection after changing only the final labels. The test reloads each winning artifact and reproduces the recorded test score.
 
 The focused rerun passed 13 backend tests, 10 Vitest tests and the Chromium AutoML journey with WebSocket progress and persistence after refresh. Ruff and Alembic checks passed. ARIMA produced three upstream deprecation warnings.
+
+## Phase 9 • Model evaluation, comparison and optimization
+
+Open **AutoML Studio → Evaluate & optimize** on a completed Phase 8 run. See [installation and execution](README.md) and the [evaluation guide](docs/evaluation.md). Migration 446800303bc0 stores reports, trial history and final model selections. The evaluation worker verifies dataset content and replays source folds. It fits fresh pipelines within training folds and saves separate development fits. It never evaluates search candidates on final test rows.
+
+- Classification, regression, clustering and forecast diagnostics include metric direction, applicability checks, confusion matrices, ROC and precision-recall curves, residuals, actual and predicted values, cluster sizes and chronological forecasts.
+- GridSearchCV, RandomizedSearchCV and seeded Optuna searches share the same fold membership per run. Trial and time limits, fold-local early stopping where supported, progress, cancellation and independent failure handling reuse the local job supervisor.
+- The leaderboard ranks by validation score and displays parameters, fit and total times, prediction latency, artifact size and status. Users can compare two candidates, review learning and validation curves, inspect fit warnings and save a selection.
+
+### Verification
+
+- Pytest passed 119 tests, including holdout isolation, all three search methods, cross-user protection, and selection persistence. Statsmodels emitted three upstream NumPy deprecation warnings for ARIMA.
+- Vitest passed 12 tests. All 12 production Playwright tests passed. The AutoML journey passed again after the final build and verified tuning, chart rendering, metric direction, selection across reload and mobile width. An initial Vitest import failure was resolved by separating the job schema from React components.
+- A separate two-trial grid search smoke check succeeded for all 32 task and algorithm combinations excluding automatic baselines. On the local Iris browser run, tuning raised mean decision tree validation accuracy from 91.62% to 93.31%. Logistic regression ranked first by accuracy at 95.00%. These numbers describe one run only.
+- Next.js production build, TypeScript, ESLint, Prettier, Ruff, migration upgrade, isolated downgrade and re-upgrade, and Alembic metadata check passed.
+
+### Decisions and limits
+
+The search varies one predefined parameter per algorithm. The trial count is a cap. The leaderboard aggregates folds and the plots use the last validation fold. AUC and log loss require suitable model outputs. Zero actuals invalidate MAPE. Fit warnings are heuristics. Shared validation folds can make tuned scores optimistic. Selection records a development fit and leaves Phase 8's test result unchanged. Later phases, including deep learning, remain unimplemented.

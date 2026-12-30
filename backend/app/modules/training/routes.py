@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 from starlette.concurrency import run_in_threadpool
 
 from app.core.http import Problem
@@ -16,7 +16,7 @@ from app.db.models import (
     TrainedModel,
     TrainingJob,
 )
-from app.engines.ml.spec import ALGORITHMS, METRICS, Plan
+from app.engines.ml.spec import ALGORITHMS, METRICS, Plan, Review
 from app.modules.auth.security import DB, Active, current, decode
 from app.modules.datasets.routes import resolve
 
@@ -28,7 +28,7 @@ router = APIRouter(
 )
 
 
-def snapshot(db, vid, jid, lock=False):
+def snapshot(db, vid, jid, lock=False, details=False):
     q = (
         select(TrainingJob, Experiment)
         .join(Experiment)
@@ -41,6 +41,7 @@ def snapshot(db, vid, jid, lock=False):
     results = {}
     for model, metric in db.execute(
         select(TrainedModel, ModelMetric)
+        .options(*([] if details else [defer(TrainedModel.report)]))
         .outerjoin(ModelMetric)
         .where(TrainedModel.job_id == jid)
         .order_by(TrainedModel.created_at)
@@ -54,6 +55,8 @@ def snapshot(db, vid, jid, lock=False):
                 "duration": model.duration,
             },
         )
+        if details and model.report:
+            row["report"] = model.report
         if metric:
             row[metric.phase] = metric.value
     return {
@@ -64,6 +67,8 @@ def snapshot(db, vid, jid, lock=False):
         "progress": job.progress,
         "duration": job.duration,
         "config": experiment.config,
+        "selected": str(job.selected_model) if job.selected_model else None,
+        "trials": job.trials or [] if details else [],
         "results": list(results.values()),
     }
 
@@ -128,6 +133,110 @@ def start(
     db: DB,
     active: Active,
 ):
+    return launch(project_id, dataset_id, version_id, plan, request, db, active)
+
+
+@router.post("/{job_id}/evaluate", status_code=202)
+def evaluate_job(
+    project_id: UUID,
+    dataset_id: UUID,
+    version_id: UUID,
+    job_id: UUID,
+    review: Review,
+    request: Request,
+    db: DB,
+    active: Active,
+):
+    _, version = resolve(
+        db,
+        active.user_id,
+        project_id,
+        dataset_id,
+        version_id,
+        request.app.state.settings.storage_root,
+    )
+    source = snapshot(db, version_id, job_id)
+    cfg = source["config"]
+    digest = db.scalar(
+        select(Experiment.digest).join(TrainingJob).where(TrainingJob.id == job_id)
+    )
+    if source["state"] != "completed" or "review" in cfg or digest != version.sha256:
+        raise Problem(422, "source", "Choose an unchanged completed Phase 8 run.")
+    allowed = {r["algorithm"] for r in source["results"] if not r["error"]}
+    if len(set(review.tune)) != len(review.tune) or not set(
+        review.tune
+    ) <= allowed.intersection(cfg["algorithms"]):
+        raise Problem(
+            422, "tuning", "Select successful non-baseline models from this run."
+        )
+    plan = Plan.model_validate({**cfg, "seconds": review.seconds})
+    return launch(
+        project_id, dataset_id, version_id, plan, request, db, active, job_id, review
+    )
+
+
+@router.post("/{job_id}/select/{model_id}")
+def select_model(
+    project_id: UUID,
+    dataset_id: UUID,
+    version_id: UUID,
+    job_id: UUID,
+    model_id: UUID,
+    request: Request,
+    db: DB,
+    active: Active,
+):
+    path, _ = resolve(
+        db,
+        active.user_id,
+        project_id,
+        dataset_id,
+        version_id,
+        request.app.state.settings.storage_root,
+    )
+    source = snapshot(db, version_id, job_id, lock=True)
+    if (
+        source["state"] != "completed"
+        or "review" not in source["config"]
+        or not any(
+            r["id"] == str(model_id) and "validation" in r for r in source["results"]
+        )
+    ):
+        raise Problem(
+            422,
+            "selection",
+            "Choose a successful candidate in this completed evaluation.",
+        )
+    artifact = db.get(TrainedModel, model_id).artifact
+    directory = path.parent / str(job_id)
+    file = directory / (artifact or "")
+    if (
+        directory.is_symlink()
+        or file.parent != directory
+        or file.is_symlink()
+        or not file.is_file()
+    ):
+        raise Problem(
+            409,
+            "artifact",
+            "The fitted model file is unavailable. Run evaluation again.",
+        )
+    db.get(TrainingJob, job_id).selected_model = model_id
+    db.commit()
+    return snapshot(db, version_id, job_id, details=True)
+
+
+def launch(
+    project_id,
+    dataset_id,
+    version_id,
+    plan,
+    request,
+    db,
+    active,
+    source=None,
+    review=None,
+):
     path, v = resolve(
         db,
         active.user_id,
@@ -188,6 +297,8 @@ def start(
         )
     try:
         config = plan.model_dump(mode="json")
+        if review:
+            config.update(source_job=str(source), review=review.model_dump(mode="json"))
         exp = Experiment(version_id=v.id, digest=v.sha256, config=config)
         db.add(exp)
         db.flush()
@@ -202,7 +313,15 @@ def start(
         db.commit()
         threading.Thread(
             target=supervise,
-            args=(request.app.state.engine, job.id, path, folder, config, recipe),
+            args=(
+                request.app.state.engine,
+                job.id,
+                path,
+                folder,
+                config,
+                recipe,
+                v.sha256,
+            ),
             daemon=True,
         ).start()
         return result
@@ -229,7 +348,7 @@ def read(
         version_id,
         request.app.state.settings.storage_root,
     )
-    return snapshot(db, version_id, job_id)
+    return snapshot(db, version_id, job_id, details=True)
 
 
 @router.post("/{job_id}/cancel")

@@ -160,16 +160,18 @@ function Wizard({ data }: { data: Detail }) {
             e.preventDefault();
             const values = new FormData(e.currentTarget);
             start.mutate({
-              task,
-              target: target || null,
-              features: forecast ? [] : features,
-              algorithms: selected,
-              time: values.get("time"),
-              metric: values.get("metric"),
-              recipe_id: values.get("recipe") || null,
-              ...Object.fromEntries(
-                settings.map(([, name]) => [name, Number(values.get(name))]),
-              ),
+              plan: {
+                task,
+                target: target || null,
+                features: forecast ? [] : features,
+                algorithms: selected,
+                time: values.get("time"),
+                metric: values.get("metric"),
+                recipe_id: values.get("recipe") || null,
+                ...Object.fromEntries(
+                  settings.map(([, name]) => [name, Number(values.get(name))]),
+                ),
+              },
             });
           }}
         >
@@ -364,7 +366,13 @@ function Wizard({ data }: { data: Detail }) {
           </Button>
         </form>
       </Card>
-      <Runs jobs={history.jobs} id={id} select={select} cancel={cancel} />
+      <Runs
+        evaluatePath={path + "/evaluate?version=" + data.selected.id}
+        jobs={history.jobs}
+        id={id}
+        select={select}
+        cancel={cancel}
+      />
     </div>
   );
 }

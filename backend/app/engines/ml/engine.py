@@ -137,25 +137,33 @@ def partitions(df, p, recipe):
     return dev, test, [(dev[a], dev[b]) for a, b in splits]
 
 
-def fit_forecast(name, y, seed):
+def fit_forecast(name, y, seed, params):
     history = list(np.asarray(y, dtype=float))
     model = None
     if name == "ARIMA":
         from statsmodels.tsa.arima.model import ARIMA
 
-        model = ARIMA(history, order=(1, 1, 0)).fit()
+        model = ARIMA(history, order=(params.get("order_p", 1), 1, 0)).fit()
         return {"model": model}
-    lag = 5
+    lag = params.get("window", 5)
     if name == "Lag XGBoost":
         if len(y) <= lag:
             raise Invalid(
                 "Lag XGBoost needs more than five observations in every training window."
             )
         windows = np.lib.stride_tricks.sliding_window_view(np.array(history), lag + 1)
-        model = XGBRegressor(n_estimators=60, n_jobs=1, random_state=seed).fit(
-            windows[:, :-1], windows[:, -1]
-        )
-    return {"history": history[-lag:], "model": model}
+        model = XGBRegressor(n_estimators=60, n_jobs=1, random_state=seed, **params)
+        if params and len(windows) >= 30:
+            cut = int(0.85 * len(windows))
+            stop_rounds(
+                model,
+                windows[:cut, :-1],
+                windows[:cut, -1],
+                windows[cut:, :-1],
+                windows[cut:, -1],
+            )
+        model.fit(windows[:, :-1], windows[:, -1])
+    return {"history": history[-lag:], "model": model, "window": lag}
 
 
 def forecast(name, bundle, horizon):
@@ -163,7 +171,7 @@ def forecast(name, bundle, horizon):
     if name == "ARIMA":
         return model.forecast(horizon)
     history = bundle["history"].copy()
-    lag = 5
+    lag = bundle.get("window", 5)
     for _ in range(horizon):
         if model is not None:
             value = model.predict(np.array([history[-lag:]]))[0]
@@ -206,9 +214,41 @@ def prepare(train, p, recipe):
     return fit_fold(train, cfg)
 
 
-def fit(name, train, p, recipe):
+def stop_rounds(model, X, y, valid, truth):
+    # Calibrate boosting length inside training only, then refit on the full fold.
+    model.set_params(early_stopping_rounds=6)
+    model.fit(X, y, eval_set=[(valid, truth)], verbose=False)
+    model.set_params(n_estimators=model.best_iteration + 1, early_stopping_rounds=None)
+
+
+def calibrate(model, train, p, recipe):
+    try:
+        a, b, _ = partitions(
+            train, p.model_copy(update={"test_percent": 15, "folds": 2}), recipe
+        )
+    except ValueError:
+        return
+    inner, valid = train.iloc[a], train.iloc[b]
+    if (
+        p.task != "regression"
+        and inner[p.target].nunique() != train[p.target].nunique()
+    ):
+        return
+    prepared = prepare(inner, p, recipe)
+    X = prepared.pipeline.transform(valid[prepared.inputs]).to_numpy(dtype=float)
+    stop_rounds(
+        model,
+        prepared.X.to_numpy(dtype=float),
+        prepared.y.to_numpy(),
+        X,
+        valid[p.target].to_numpy(),
+    )
+
+
+def fit(name, train, p, recipe, params=None):
+    params = params or {}
     if p.task == "forecast":
-        return fit_forecast(name, train[p.target], p.seed)
+        return fit_forecast(name, train[p.target], p.seed, params)
     if name in {"DBSCAN", "Agglomerative", "SVR", "SVM"} and len(train) > 10000:
         raise Invalid("This algorithm supports up to 10,000 training rows.")
     classification = p.task in ("binary", "multiclass")
@@ -217,7 +257,7 @@ def fit(name, train, p, recipe):
         train = train.copy()
         encoder = LabelEncoder()
         train[p.target] = encoder.fit_transform(train[p.target].to_numpy())
-    model = estimator(name, p)
+    model = estimator(name, p).set_params(**params)
     if isinstance(model, (dummy.DummyClassifier, dummy.DummyRegressor)):
         # A reference model must see the original fold distribution, even
         # when candidate recipes resample or weight the training labels.
@@ -230,6 +270,8 @@ def fit(name, train, p, recipe):
             "encoder": encoder,
             "model": model,
         }
+    if name == "XGBoost" and params and len(train) >= 30:
+        calibrate(model, train, p, recipe)
     prepared = prepare(train, p, recipe)
     X = prepared.X.to_numpy(dtype=float)
     if not np.isfinite(X).all():
@@ -254,33 +296,35 @@ def fit(name, train, p, recipe):
     return bundle
 
 
-def evaluate(name, bundle, held, p):
+def predict(name, bundle, held, p):
     if p.task == "forecast":
-        pred = forecast(name, bundle, len(held))
-    else:
-        X = bundle["pipeline"].transform(held[bundle["inputs"]])
-        if not isinstance(
-            bundle["model"], (dummy.DummyClassifier, dummy.DummyRegressor)
-        ):
-            X = X.to_numpy(dtype=float)
-        pred = bundle.get("assigner", bundle["model"]).predict(X)
-        if p.task == "clustering":
-            valid = pred != -1
-            if valid.sum() < len(pred) / 2:
-                raise Invalid("Over half the evaluation rows were marked noise.")
-            X, pred = X[valid], pred[valid]
-            if not 2 <= len(np.unique(pred)) < len(pred):
-                raise Invalid("Cluster scores require two or more populated clusters.")
-            value = (
-                metrics.silhouette_score(
-                    X, pred, sample_size=min(2000, len(pred)), random_state=p.seed
-                )
-                if p.metric == "silhouette"
-                else metrics.calinski_harabasz_score(X, pred)
+        return None, forecast(name, bundle, len(held))
+    X = bundle["pipeline"].transform(held[bundle["inputs"]])
+    if not isinstance(bundle["model"], (dummy.DummyClassifier, dummy.DummyRegressor)):
+        X = X.to_numpy(dtype=float)
+    pred = bundle.get("assigner", bundle["model"]).predict(X)
+    if bundle["encoder"] is not None:
+        pred = bundle["encoder"].inverse_transform(pred.astype(int))
+    return X, pred
+
+
+def evaluate(name, bundle, held, p):
+    X, pred = predict(name, bundle, held, p)
+    if p.task == "clustering":
+        valid = pred != -1
+        if valid.sum() < len(pred) / 2:
+            raise Invalid("Over half the evaluation rows were marked noise.")
+        X, pred = X[valid], pred[valid]
+        if not 2 <= len(np.unique(pred)) < len(pred):
+            raise Invalid("Cluster scores require two or more populated clusters.")
+        value = (
+            metrics.silhouette_score(
+                X, pred, sample_size=min(2000, len(pred)), random_state=p.seed
             )
-            return float(value)
-        if bundle["encoder"] is not None:
-            pred = bundle["encoder"].inverse_transform(pred.astype(int))
+            if p.metric == "silhouette"
+            else metrics.calinski_harabasz_score(X, pred)
+        )
+        return float(value)
     score = {
         "accuracy": metrics.accuracy_score,
         "macro F1": lambda a, b: metrics.f1_score(

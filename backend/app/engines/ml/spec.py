@@ -79,3 +79,10 @@ class Plan(BaseModel, extra="forbid"):
         ):
             raise ValueError("Invalid features")
         return self
+
+
+class Review(BaseModel, extra="forbid"):
+    method: Literal["grid", "random", "optuna"] = "grid"
+    tune: list[str] = Field(default_factory=list, max_length=9)
+    trials: int = Field(default=5, ge=1, le=30)
+    seconds: int = Field(default=180, ge=5, le=1800)

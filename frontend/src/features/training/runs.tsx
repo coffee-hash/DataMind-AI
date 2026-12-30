@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useEffect } from "react";
 import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -7,32 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, Table, EmptyState } from "@/components/ui/primitives";
 import { control, Failure } from "@/features/datasets/shared";
 
-const job = z.object({
-  id: z.uuid(),
-  created: z.string(),
-  state: z.string(),
-  stage: z.string(),
-  progress: z.number(),
-  duration: z.number(),
-  config: z
-    .object({
-      task: z.string(),
-      metric: z.string(),
-      target: z.string().nullable(),
-      folds: z.number(),
-    })
-    .passthrough(),
-  results: z.array(
-    z.object({
-      id: z.uuid(),
-      algorithm: z.string(),
-      error: z.string().nullable(),
-      duration: z.number(),
-      validation: z.number().optional(),
-      test: z.number().optional(),
-    }),
-  ),
-});
+import { job } from "./job";
 const catalog = z.record(z.string(), z.array(z.string()));
 export const history = z.object({
   algorithms: catalog,
@@ -58,7 +34,8 @@ export function useTraining(
       active(q.state.data?.jobs[0]?.state) ? 3000 : false,
   });
   const start = useMutation({
-    mutationFn: (plan: object) => api(url, job, "POST", plan),
+    mutationFn: ({ plan, source }: { plan: object; source?: string }) =>
+      api(source ? url + "/" + source + "/evaluate" : url, job, "POST", plan),
     onSuccess: (data) => {
       select(data.id);
       cache.setQueryData<History>(
@@ -102,11 +79,13 @@ export function useTraining(
 }
 
 export function Runs({
+  evaluatePath,
   jobs,
   id,
   select,
   cancel,
 }: {
+  evaluatePath: string;
   jobs: History["jobs"];
   id: string;
   select: (id: string) => void;
@@ -135,7 +114,7 @@ export function Runs({
               {jobs.map((j) => (
                 <option value={j.id} key={j.id}>
                   {new Date(j.created).toLocaleString()} · {j.config.task} ·{" "}
-                  {j.state}
+                  {j.config.source_job ? "Evaluation · " : ""} {j.state}
                 </option>
               ))}
             </select>
@@ -164,6 +143,13 @@ export function Runs({
               </Button>
             )}
             <Failure error={cancel.error} />
+            {item.state === "completed" && (
+              <Button asChild>
+                <Link href={evaluatePath + "&job=" + item.id}>
+                  Evaluate &amp; optimize
+                </Link>
+              </Button>
+            )}
             <details className="text-xs text-subtle">
               <summary>Recorded configuration</summary>
               <pre className="mt-3 overflow-auto">
@@ -221,8 +207,9 @@ export function Runs({
           </Table>
         ) : null}
         <p className="text-sm text-subtle">
-          Only the best mean validation score advances to the reserved test
-          partition. Repeated runs can bias your estimate.
+          {item?.config.source_job
+            ? "Evaluation runs compare validation folds only. Open the leaderboard to select a model."
+            : "Only the best mean validation score advances to the reserved test partition. Repeated runs can bias your estimate."}
         </p>
       </Card>
     </div>

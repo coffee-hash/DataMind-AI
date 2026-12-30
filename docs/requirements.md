@@ -28,7 +28,7 @@ A host administrator can access disk and database contents. Isolation is enforce
 |F04|Cleaning|Preview and commit casts, renames, deduplication, missing-value policies and filters. Original and recipe remain accessible.|
 |F04a|Preprocessing|Edit or automatically propose version-specific pipelines, compare outputs, save revisions, undo and redo changes and download exploratory derivatives. Protect targets, fit learned operations only on training partitions and isolate resampling.|
 |F05|Exploration|Generate factual summaries and chart recommendations. Explore distributions, quantiles, time trends, group relationships and correlations. Explain hypothesis tests and caveats. Create, filter, export, save, reorder and delete version-bound plots. Label sampled charts and reject incompatible types.|
-|F06|Training|Select version, target, features, task, split and budget. Compare validation metrics for classical and neural candidates.|
+|F06|Training|Select version, target, features, task, split and budget. Compare validation metrics, inspect diagnostics, tune candidates within a budget and record the final choice. Keep test rows out of ranking and optimization. Neural candidates remain planned.|
 |F07|Inference|Run single-row or batch predictions with saved preprocessing. Explain a row and global behavior with method and limitations.|
 |F08|Assistant|Ask scoped questions, inspect cited evidence and receive an abstention when evidence is missing.|
 |F09|Reports|Preview and export a self-contained HTML report referencing exact versions, analysis settings, metrics and limitations.|

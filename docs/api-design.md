@@ -1,6 +1,6 @@
 # API contract
 
-All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Phase 8 includes health, identity, sessions, projects, datasets, version profiles, preprocessing, exploration and AutoML. Generic job contracts are planned. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
+All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Phase 9 includes health, identity, sessions, projects, datasets, version profiles, preprocessing, exploration, AutoML and evaluation. Generic job contracts are planned. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
 
 |Method and path|Input|Success body|
 |---|---|---|
@@ -115,3 +115,22 @@ POST body template, substituting actual column names from version metadata
 ```
 
 Task keys are binary, multiclass, regression, clustering and forecast. Clustering has a null target. Forecast requires a time column, empty features and no recipe. Use exact catalog strings. A snapshot contains id, created, state, progress (0–100), stage, duration (seconds), config and results. States are queued, running, cancelling, cancelled, timed_out, failed and completed. Each result has id, algorithm, duration, nullable error and optional validation and test scores. See [evaluation semantics](automl.md).
+
+## Phase 9 • Evaluation
+
+Use the same version-scoped training base path, owner session, POST CSRF proof and job stream as Phase 8. A completed training job can be evaluated multiple times. The server validates the source version, original plan, recipe and selected model names. Comparison jobs cannot recursively start another evaluation.
+
+|Method and suffix|Response|
+|---|---|
+|POST /{training_job_id}/evaluate|202 with the queued snapshot. Missing source returns 404, incompatible input 422, busy trainer 429.|
+|GET /{evaluation_job_id}|Detailed snapshot including selected UUID or null, trials and reports for successful models. History and WebSocket snapshots omit large diagnostics.|
+|POST /{evaluation_job_id}/cancel|Existing cancellation behavior. Completed model results survive.|
+|POST /{evaluation_job_id}/select/{model_id}|No request body. Returns the updated detailed snapshot. Only successful candidates from this completed job are accepted. Unavailable artifact returns 409.|
+
+Example evaluation body
+
+```json
+{"method":"optuna","tune":["Decision tree"],"trials":5,"seconds":180}
+```
+
+Allowed methods are grid, random and optuna. An empty tune array requests diagnostics only. Use 1–30 trials per model and 5–1,800 seconds total. A trial contains algorithm, parameter, value and the validation score in its original direction or null for an unsuccessful trial. Each report contains metrics, folds, learning, plot, rows, fit_seconds, latency, size and params. See [metric definitions and units](evaluation.md).

@@ -25,9 +25,14 @@ def update(engine, jid, start, event, metric, terminal=None):
         job.stage = event.get("stage", job.stage)
         job.progress = event.get("progress", job.progress)
         job.state = terminal or "running"
+        if "trial" in event:
+            job.trials = [*(job.trials or []), event["trial"]]
+        if "recommended" in event:
+            job.state = "completed"
         if "algorithm" in event:
             model = TrainedModel(
                 job_id=jid,
+                report=event.get("report"),
                 algorithm=event["algorithm"],
                 artifact=event.get("artifact"),
                 error=event.get("error"),
@@ -63,7 +68,7 @@ def update(engine, jid, start, event, metric, terminal=None):
         return terminal is None
 
 
-def supervise(engine, jid, path, folder, plan, recipe):
+def supervise(engine, jid, path, folder, plan, recipe, digest):
     start = time.monotonic()
     process = None
     metric = plan["metric"]
@@ -91,6 +96,7 @@ def supervise(engine, jid, path, folder, plan, recipe):
                         "folder": str(folder),
                         "plan": plan,
                         "recipe": recipe,
+                        "digest": digest,
                     }
                 ).encode()
             )
@@ -124,6 +130,7 @@ def supervise(engine, jid, path, folder, plan, recipe):
                     if (
                         not update(engine, jid, start, event, metric)
                         or "winner" in event
+                        or "recommended" in event
                     ):
                         return
                 else:
