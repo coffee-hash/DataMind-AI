@@ -47,3 +47,23 @@ Revision 25432dfa88d0 adds users, sessions, password_reset_tokens and projects. 
 ### Scope and limitations
 
 The email adapter writes local files only. Treat the outbox as sensitive. The rate limiter is process-local. Account email is immutable. Deletion is synchronous because there are no dataset or model artifacts yet. Browser verification covered Chromium. Phase 4 background jobs and progress tracking have not started.
+
+## Phase 4 • Dataset management and ingestion complete
+
+The project workspace now includes the Dataset Hub, upload, sample library, synthetic generator, details and preview pages. Use **Projects → your project → Open datasets**. The requested phase order supersedes the original roadmap. Durable jobs and WebSockets are still planned.
+
+- Import CSV, XLSX, JSON, Parquet and SQLite, copy any of five offline scikit-learn samples, or generate seeded classification and regression data. Upload progress measures browser transfer. The parsing step displays a separate pending state.
+- Migration 0b32040b6cae adds datasets, dataset_versions and dataset_columns. Versions store immutable originals for uploaded files and normalized Parquet for all sources. File paths contain server UUIDs, and every operation checks project ownership.
+- Inspect inferred schema, null counts, history and settings. Search, filter, sort and paginate server-side. Rename, append a new upload, download a selected version or confirm permanent deletion.
+- Follow [local setup](README.md) and [the Dataset Hub guide](docs/dataset-hub.md) for configuration, accepted input shapes, resource limits, API behavior and optional imports.
+
+### Verification
+
+- Pytest passed 25 tests against PostgreSQL, including source parsing, generation, timeout recovery, storage cleanup, access denial and regression coverage.
+- Vitest passed 4 tests. All 8 Chromium tests passed against a production build. Both new dataset tests also passed in development. One earlier browser run filled the email field before navigation completed. The reset test now waits for the destination heading and passed two additional runs.
+- Manual browser automation verified drag-and-drop with a multi-sheet workbook and a SQLite file containing a view. The selected rows appeared and the view was excluded. A 12,144,011-byte CSV round trip through the Next.js proxy preserved every byte.
+- Migration upgrade, downgrade and re-upgrade passed on an isolated database. The development database is at head and metadata matches. Production build, TypeScript, ESLint, Prettier, Ruff, document links and Mermaid rendering passed.
+
+### Limitations
+
+Ingestion is synchronous with Linux subprocess limits. XLSX and SQLite discovery require a second transfer for the selected import. No external dataset was downloaded. The optional OpenML utility was checked offline with a test loader. Encoding detection is heuristic. No cleaning, training, background job or subsequent phase was implemented.

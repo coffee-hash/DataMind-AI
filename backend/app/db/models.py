@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, func
+from sqlalchemy import JSON, DateTime, ForeignKey, Index, String, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.engine import Base
@@ -56,3 +56,41 @@ class Project(Record):
 
 Index("uq_owner_project_name", Project.owner_id, func.lower(Project.name), unique=True)
 Index("ix_owner_projects", Project.owner_id, Project.created_at, Project.id)
+
+
+class Dataset(Record):
+    __tablename__ = "datasets"
+    project_id: Mapped[UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(100))
+    latest: Mapped[int]
+
+
+class DatasetVersion(Record):
+    __tablename__ = "dataset_versions"
+    __table_args__ = (UniqueConstraint("dataset_id", "number"),)
+    dataset_id: Mapped[UUID] = mapped_column(
+        ForeignKey("datasets.id", ondelete="CASCADE")
+    )
+    number: Mapped[int]
+    source: Mapped[str] = mapped_column(String(20))
+    filename: Mapped[str | None] = mapped_column(String(255))
+    options: Mapped[dict] = mapped_column(JSON)
+    row_count: Mapped[int]
+    column_count: Mapped[int]
+    original_bytes: Mapped[int | None]
+    parquet_bytes: Mapped[int]
+    sha256: Mapped[str] = mapped_column(String(64))
+
+
+class DatasetColumn(Record):
+    __tablename__ = "dataset_columns"
+    __table_args__ = (UniqueConstraint("version_id", "position"),)
+    version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="CASCADE")
+    )
+    position: Mapped[int]
+    name: Mapped[str] = mapped_column(String(255))
+    dtype: Mapped[str] = mapped_column(String(100))
+    null_count: Mapped[int]

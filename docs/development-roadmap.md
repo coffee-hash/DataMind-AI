@@ -7,8 +7,8 @@ Deliver in order. Each phase ends with a runnable check where applicable, update
 |1|Specification, diagrams, contracts, folder tree|Check links, diagrams and scope coverage|
 |2|Local full-stack shell, themes, health, storage and tooling (F01)|Production build, real PostgreSQL probe, browser integration and outage test|
 |3|Accounts, sessions and project ownership (F02)|Upgrade/downgrade migrations, revoked session and foreign-ID tests|
-|4|Job worker, progress and cancellation (F10)|Lease recovery, concurrent claims, WebSocket authorization and polling|
-|5|Upload and versioned Parquet (F03)|Round trips, quotas, malformed input, cleanup and isolation|
+|4|Dataset Hub, source ingestion and versioned Parquet (F03)|Round trips, quotas, malformed input, cleanup and isolation|
+|5|Job worker, progress and cancellation (F10)|Lease recovery, concurrent claims, WebSocket authorization and polling|
 |6|Cleaning and EDA (F04–05)|Recipe replay, parent digest unchanged, reference statistics and accessible charts|
 |7|Classical training and tuning (F06)|Fold isolation, baseline, budget stop and reproducibility|
 |8|PyTorch training (F06)|Tiny CPU fits, checkpoint reload, cancellation and parity|

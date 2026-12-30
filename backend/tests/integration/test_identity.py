@@ -1,17 +1,10 @@
 from datetime import timedelta
-from uuid import uuid4
 
 import jwt
-import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import event, select, update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
-from sqlalchemy.schema import CreateSchema, DropSchema
 
-from app.core.config import Settings
-from app.db.engine import build_engine
-from app.db.models import Base, LoginSession, PasswordReset, User
-from app.main import create_app
+from app.db.models import LoginSession, PasswordReset, User
 from app.modules.auth.security import now
 
 auth = "/api/v1/auth"
@@ -20,34 +13,6 @@ password = "correct-horse-battery"
 new_password = "correct-battery-horse"
 address = "analyst@example.com"
 credentials = {"email": address, "password": password}
-
-
-@pytest.fixture()
-def client(tmp_path, monkeypatch):
-    settings = Settings(storage_root=tmp_path, secure_cookies=False)
-    engine = build_engine(settings)
-    schema = "test_" + uuid4().hex
-    with engine.begin() as conn:
-        conn.execute(CreateSchema(schema))
-    engine.dispose()
-
-    @event.listens_for(engine, "connect")
-    def use_schema(conn, _):
-        conn.autocommit = True
-        conn.execute(f'SET search_path TO "{schema}"')
-        conn.autocommit = False
-
-    monkeypatch.setattr("app.main.build_engine", lambda _: engine)
-    try:
-        Base.metadata.create_all(engine)
-        with TestClient(
-            create_app(settings), headers={"origin": "http://localhost:3000"}
-        ) as client:
-            yield client
-    finally:
-        with engine.begin() as conn:
-            conn.execute(DropSchema(schema, cascade=True))
-        engine.dispose()
 
 
 def login(c, data=credentials):

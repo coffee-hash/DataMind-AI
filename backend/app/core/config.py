@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     web_origin: str = "http://localhost:3000"
     access_minutes: int = Field(default=10, ge=1, le=30)
     storage_root: Path = Path("./storage")
+    upload_limit_mb: int = Field(default=100, ge=1, le=100)
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
     @field_validator("web_origin", "cors_origins")

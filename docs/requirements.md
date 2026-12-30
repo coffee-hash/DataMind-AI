@@ -2,7 +2,7 @@
 
 ## Purpose and constraints
 
-An individual analyst without programming experience should be able to turn a local CSV or Parquet file into an auditable prediction and a shareable report. One developer maintains a single-machine installation. Assume a trusted host, one background worker, CPU training, UTF-8 CSV with a header, flat typed columns and bounded data. PostgreSQL and disk are durable. Internet access is optional after dependencies and local model weights have been provisioned. Target current Chromium and Firefox on desktop and mobile widths.
+An individual analyst without programming experience should be able to turn a local CSV or Parquet file into an auditable prediction and a shareable report. One developer maintains a single-machine installation. Assume a trusted host, one background worker, CPU training, CSV with a header, XLSX, JSON, Parquet, SQLite, local samples, synthetic generation, flat typed columns and bounded data. PostgreSQL and disk are durable. Internet access is optional after dependencies and local model weights have been provisioned. Target current Chromium and Firefox on desktop and mobile widths.
 
 Initial exclusions include shared editing, organization administration, arbitrary SQL or Python, notebooks, distributed execution, scheduled retraining, production model serving, cloud storage, GPU requirements and regulated-data compliance. The assistant is optional. Manual analysis must work without model credentials.
 
@@ -23,7 +23,7 @@ A host administrator can access disk and database contents. Isolation is enforce
 |---|---|---|
 |F01|Service visibility|Dashboard independently reports live API and database probes and recovers after outage.|
 |F02|Identity and projects|Register, sign in, refresh, sign out and create, rename or delete projects. A second account receives 404 for private IDs.|
-|F03|Ingestion|Validate upload, preview inferred types, nulls and paginated rows. Failed import publishes no partial version.|
+|F03|Ingestion|Validate uploads, import samples or generate data. Preview inferred types, nulls and paginated rows. Sort, filter, search, rename, version, download and delete. Failed import publishes no partial version.|
 |F04|Cleaning|Preview and commit casts, renames, deduplication, missing-value policies and filters. Original and recipe remain accessible.|
 |F05|Exploration|Select columns for distributions, correlations, grouped summaries and missingness. Label sampled charts and reject incompatible types.|
 |F06|Training|Select version, target, features, task, split and budget. Compare validation metrics for classical and neural candidates.|

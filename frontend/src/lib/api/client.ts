@@ -24,7 +24,9 @@ async function send(
   body?: unknown,
   signal?: AbortSignal,
 ) {
-  const timeout = AbortSignal.timeout(8000);
+  const timeout = AbortSignal.timeout(
+    path.includes("/datasets") ? 45000 : 8000,
+  );
   try {
     return await fetch("/api/v1" + path, {
       cache: "no-store",
@@ -58,15 +60,9 @@ async function renew(expected: string): Promise<boolean> {
     : rotate();
 }
 
-export async function api<T>(
-  path: string,
-  schema: z.ZodType<T>,
-  method: Method = "GET",
-  body?: unknown,
-  signal?: AbortSignal,
-): Promise<T> {
+async function authorized(path: string, request: () => Promise<Response>) {
   const before = proof();
-  let response = await send(path, method, body, signal);
+  let response = await request();
   const anonymous = [
     "/auth/login",
     "/auth/register",
@@ -77,8 +73,7 @@ export async function api<T>(
     renewal ??= renew(before).finally(() => {
       renewal = undefined;
     });
-    if ((await renewal) && before === proof())
-      response = await send(path, method, body, signal);
+    if ((await renewal) && before === proof()) response = await request();
   }
   if (
     response.status === 401 &&
@@ -87,19 +82,70 @@ export async function api<T>(
   ) {
     window.dispatchEvent(new Event("datamind:expired"));
   }
+  if (response.ok) return response;
   const data: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const error = failure.safeParse(data);
-    if (error.success)
-      throw new ApiError(
-        response.status,
-        error.data.error.message + " · Ref " + error.data.error.request_id,
-      );
+  const error = failure.safeParse(data);
+  if (error.success)
     throw new ApiError(
       response.status,
-      "Service unavailable (HTTP " + response.status + ")",
+      error.data.error.message + " · Ref " + error.data.error.request_id,
     );
-  }
+  throw new ApiError(
+    response.status,
+    "Service unavailable (HTTP " + response.status + ")",
+  );
+}
+export function uploadFile<T>(
+  path: string,
+  file: File,
+  schema: z.ZodType<T>,
+  progress: (n: number) => void,
+) {
+  return authorized(
+    path,
+    () =>
+      new Promise<Response>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/v1" + path);
+        xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name));
+        xhr.setRequestHeader("X-CSRF-Token", proof());
+        xhr.setRequestHeader("Content-Type", "application/octet-stream");
+        xhr.timeout = 120000;
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable)
+            progress(Math.round((e.loaded / e.total) * 100));
+        };
+        xhr.onload = () =>
+          resolve(new Response(xhr.responseText, { status: xhr.status }));
+        xhr.onerror =
+          xhr.ontimeout =
+          xhr.onabort =
+            () =>
+              reject(new Error("Upload interrupted. Check the connection."));
+        xhr.send(file);
+      }),
+  ).then(async (response) => schema.parse(await response.json()));
+}
+export async function downloadFile(path: string, filename: string) {
+  const response = await authorized(path, () => send(path, "GET"));
+  const href = URL.createObjectURL(await response.blob());
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(href), 60000);
+}
+export async function api<T>(
+  path: string,
+  schema: z.ZodType<T>,
+  method: Method = "GET",
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const response = await authorized(path, () =>
+    send(path, method, body, signal),
+  );
+  const data: unknown = await response.json().catch(() => null);
   const parsed = schema.safeParse(data);
   if (!parsed.success) throw new Error("Unexpected service response");
   return parsed.data;

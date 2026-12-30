@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   devIndicators: false,
+  experimental: { proxyClientMaxBodySize: "101mb" },
   allowedDevOrigins: ["127.0.0.1"],
   async rewrites() {
     return [

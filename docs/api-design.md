@@ -1,6 +1,6 @@
 # API contract
 
-All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Health, identity, sessions and project CRUD ship through Phase 3. Dataset and job contracts are planned. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
+All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Phase 4 includes health, identity, sessions, projects and datasets. Job contracts are planned. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
 
 |Method and path|Input|Success body|
 |---|---|---|
@@ -26,11 +26,16 @@ Below, P means /projects/{project_id}. Require the session cookie and X-CSRF-Tok
 
 |Method and path|Input|Success body|
 |---|---|---|
-|GET, PATCH, DELETE P|none, one or both of name and description, none respectively|Project, Project, 204 (metadata only until artifact storage ships)|
-|POST P/datasets|multipart file, name|Job for ingest|
-|GET P/datasets|list parameters|list of {id,name,bytes,ingest_id}|
-|GET P/datasets/{id}/versions|list parameters|list of {id,dataset_id,parent_id,columns,row_count,recipe}|
-|GET P/versions/{id}/rows|offset ≥ 0, limit ≤ 100|columns, rows as arrays, total|
+|GET, PATCH, DELETE P|none, one or both of name and description, none respectively|Project, Project, 204 including all dataset artifacts|
+|GET P/datasets|none|project, limit_mb, samples keyed by ID, items of {id,name,latest}|
+|POST P/datasets/upload|raw binary, percent-encoded X-File-Name header, optional query name, dataset_id, selection|{choices} for sheet or table discovery, otherwise Saved|
+|POST P/datasets/sample|sample ID in sample, optional name|Saved|
+|POST P/datasets/generate|name, task, rows, features, classes, missing, duplicates, outliers, imbalance, noise, seed|Saved|
+|GET P/datasets/{id}|optional version UUID|id, name, versions newest first, selected, columns with name, dtype and null_count|
+|PATCH P/datasets/{id}|name|name|
+|DELETE P/datasets/{id}|none|204 including all versions|
+|GET P/datasets/{id}/versions/{vid}/rows|offset, limit, sort, descending, search, column, op, value|{total,rows} with ordered string or null cells|
+|GET P/datasets/{id}/versions/{vid}/download|format original or parquet (default)|binary attachment|
 |POST P/versions/{id}/clean|steps array of {op,column,options}, preview boolean|sample rows and warnings for preview, otherwise Job|
 |POST P/analyses|version_id, kind, columns, options|Job|
 |POST P/runs|training request below|Job|
@@ -47,7 +52,9 @@ Below, P means /projects/{project_id}. Require the session cookie and X-CSRF-Tok
 |POST P/jobs/{id}/cancel|none|202 current Job|
 |POST P/jobs/{id}/retry|none|new Job|
 
-Read collections are jobs, datasets, analyses, runs, models, predictions, explanations, indexes, threads and reports. Return dictionary fields from the schema excluding storage keys, lease, internal input, collection names and secrets. Add bounded inline prediction values, explanation summaries or report preview as appropriate. For purge only, allow the initiating owner to read progress during deletion. A 404 after deletion requires a project list refresh.
+Planned read collections are jobs, analyses, runs, models, predictions, explanations, indexes, threads and reports. Return dictionary fields from the schema excluding storage keys, lease, internal input, collection names and secrets. Add bounded inline prediction values, explanation summaries or report preview as appropriate. For future asynchronous purge only, allow the initiating owner to read progress during deletion. A 404 after deletion requires a project list refresh.
+
+Dataset endpoints return synchronously. Saved is {id, version_id, number}. To append, supply dataset_id from the same project. For Excel or SQLite, first omit selection, then repeat the upload with the exact selected name. A version includes id, number, created_at, source, filename, options, row_count, column_count, original_bytes, parquet_bytes and sha256. Generated and library versions have no original file. Row queries accept a zero-based offset and column indices for sort and column. Limit defaults to 25 and cannot exceed 100. Use op contains, equals, gt, lt or missing. See [limits and source conventions](dataset-hub.md). The cleaning, analysis, model, assistant and job contracts below the dataset routes are planned.
 
 Example training body with illustrative user-selected fields:
 

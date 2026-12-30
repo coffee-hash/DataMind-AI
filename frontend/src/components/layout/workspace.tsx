@@ -32,7 +32,6 @@ const pages = [
   ["Settings", Settings, "/account"],
 ] as const;
 const modules = [
-  ["Datasets", Database],
   ["Exploration", ChartColumn],
   ["Training", BrainCircuit],
   ["Models", Boxes],
@@ -48,13 +47,16 @@ function Navigation({
   onNavigate?: () => void;
 }) {
   const path = usePathname();
+  const project = path.match(/^\/projects\/([a-f0-9-]{36})(?:\/|$)/)?.[1];
   return (
     <nav
       aria-label="Workspace"
       className="flex flex-col gap-1 text-sm font-medium"
     >
       {pages.map(([label, Icon, href]) => {
-        const active = path === href || path.startsWith(href + "/");
+        const active =
+          (path === href || path.startsWith(href + "/")) &&
+          !path.includes("/datasets");
         return (
           <Link
             key={href}
@@ -75,6 +77,23 @@ function Navigation({
           </Link>
         );
       })}
+      {project && (
+        <Link
+          onClick={onNavigate}
+          aria-current={path.includes("/datasets") ? "page" : undefined}
+          className={
+            "flex gap-3 rounded-lg items-center px-3 h-11 " +
+            (path.includes("/datasets")
+              ? "text-accent bg-blue-500/10"
+              : "text-subtle hover:bg-muted")
+          }
+          href={"/projects/" + project + "/datasets"}
+          aria-label="Dataset Hub"
+        >
+          <Database size={19} />
+          {!compact && "Dataset Hub"}
+        </Link>
+      )}
       {compact ? (
         <hr className="my-4" />
       ) : (
@@ -158,7 +177,9 @@ export function Workspace({ children }: { children: React.ReactNode }) {
           </span>
           <span className="hidden sm:block text-subtle">/</span>
           <span className="font-semibold text-sm">
-            {pages.find(([, , href]) => path.startsWith(href))?.[0]}
+            {path.includes("/datasets")
+              ? "Dataset Hub"
+              : pages.find(([, , href]) => path.startsWith(href))?.[0]}
           </span>
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />

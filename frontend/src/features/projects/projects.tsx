@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Folder,
+  Database,
   FolderPlus,
   LockKeyhole,
   Plus,
@@ -269,12 +270,23 @@ export function ProjectDetails({ id }: { id: string }) {
               <LockKeyhole size={14} />
               Private · Created {new Date(item.created_at).toLocaleDateString()}
             </p>
+            <Card className="mb-5 flex gap-4 flex-wrap justify-between items-center">
+              <div className="flex items-center gap-3 font-semibold">
+                <Database className="text-accent" />
+                Dataset Hub
+              </div>
+              <Button asChild>
+                <Link href={"/projects/" + item.id + "/datasets"}>
+                  Open datasets <ArrowUpRight />
+                </Link>
+              </Button>
+            </Card>
             <ProjectForm item={item} />
             <Modal
               open={open}
               onOpenChange={setOpen}
               title="Delete project?"
-              description="This permanently deletes the project. This action cannot be undone."
+              description="This permanently deletes the project and all its datasets and versions. This action cannot be undone."
               trigger={
                 <Button className="mt-6 text-danger" variant="outline">
                   <Trash2 />

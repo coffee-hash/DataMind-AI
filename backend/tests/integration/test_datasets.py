@@ -1,0 +1,219 @@
+import io
+import sqlite3
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+from openpyxl import Workbook
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.db.models import Dataset, DatasetColumn, DatasetVersion
+
+
+def workspace(c, email="reader@example.com", name="Test"):
+    data = {"email": email, "password": "a long private password"}
+    assert c.post("/api/v1/auth/register", json=data).status_code == 201
+    c.headers["x-csrf-token"] = c.post("/api/v1/auth/login", json=data).json()[
+        "csrf_token"
+    ]
+    return new_project(c, name)
+
+
+def new_project(c, name):
+    path = "/api/v1/projects"
+    pid = c.post(path, json={"name": name}).json()["id"]
+    return f"{path}/{pid}/datasets"
+
+
+def upload(c, path, content, filename="table.csv", **params):
+    return c.post(
+        path + "/upload",
+        headers={"X-File-Name": filename, "Content-Type": "application/octet-stream"},
+        params=params,
+        content=content,
+    )
+
+
+def ok(response):
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def paths(base, result):
+    url = base + "/" + result["id"]
+    return url, url + "/versions/" + result["version_id"]
+
+
+def test_upload_version_filter_history_and_cleanup(client, tmp_path):
+    c = client
+    base = workspace(c)
+    original = 'city;score;odd "column"\nZürich;31;bat\nParis;4;hat\nDelhi;15;bat\nPorto;;mat\n'.encode(
+        "cp1252"
+    )
+    item = ok(upload(c, base, original))
+    url, v1 = paths(base, item)
+    detail = ok(c.get(url))
+    assert detail["selected"]["options"]["delimiter"] == ";"
+    assert detail["columns"][1]["null_count"] == 1
+    assert c.get(v1 + "/download?format=original").content == original
+    table = pq.read_table(io.BytesIO(c.get(v1 + "/download").content))
+    assert table.num_rows == 4
+    query = ok(c.get(v1 + "/rows", params={"sort": 1, "limit": 1, "offset": 1}))
+    assert query == {"total": 4, "rows": [["Delhi", "15", "bat"]]}
+    assert ok(c.get(v1 + "/rows?column=1&op=missing"))["total"] == 1
+    assert (
+        ok(c.get(v1 + "/rows?search=BAT&column=1&op=gt&value=20"))["rows"][0][0]
+        == "Zürich"
+    )
+    assert c.get(v1 + "/rows?sort=10").status_code == 422
+    assert ok(c.patch(url, json={"name": "Changed"}))["name"] == "Changed"
+    second = ok(
+        upload(c, base, b'[{"code":"ABC","n":2}]', "new.json", dataset_id=item["id"])
+    )
+    assert second["number"] == 2
+    assert ok(c.get(url))["columns"][0]["name"] == "code"
+    assert len(ok(c.get(url, params={"version": item["version_id"]}))["versions"]) == 2
+    assert ok(c.get(v1 + "/rows"))["total"] == 4
+    assert ok(c.get(base))["items"][0]["latest"]["number"] == 2
+    assert c.delete(url).status_code == 204
+    assert not list(tmp_path.rglob("data.parquet"))
+    assert c.get(v1 + "/download").status_code == 404
+    with Session(c.app.state.engine) as db:
+        for cls in (Dataset, DatasetVersion, DatasetColumn):
+            assert not db.scalar(select(func.count()).select_from(cls))
+
+
+def test_ownership(client, tmp_path):
+    c = client
+    base = workspace(c)
+    item = ok(upload(c, base, b"a,b\n1,2\n"))
+    url, version = paths(base, item)
+    other = new_project(c, "B")
+    assert c.get(other + "/" + item["id"]).status_code == 404
+    assert upload(c, other, b"x\n1\n", dataset_id=item["id"]).status_code == 404
+    assert c.get(other + version[len(base) :] + "/rows").status_code == 404
+    assert c.get(version + "/rows").status_code == 200
+    account = workspace(c, "other@example.com")
+    for path in (
+        base,
+        url,
+        version + "/rows",
+        version + "/download",
+        version + "/download?format=original",
+    ):
+        assert c.get(path).status_code == 404
+    assert c.delete(url).status_code == 404
+    assert c.patch(url, json={"name": "stolen"}).status_code == 404
+    assert upload(c, base, b"x\n1\n").status_code == 404
+    ok(upload(c, account, b"name\nx\n"))
+    assert c.delete(account.removesuffix("/datasets")).status_code == 204
+    assert len(list(tmp_path.rglob("original"))) == 1
+
+
+def test_workbook_and_sqlite_selection(client, tmp_path):
+    c = client
+    base = workspace(c)
+    book = Workbook()
+    sheet = book.create_sheet("Numbers")
+    sheet.append(["value"])
+    sheet.append([59])
+    buffer = io.BytesIO()
+    book.save(buffer)
+    path = tmp_path / "demo.db"
+    with sqlite3.connect(path) as db:
+        db.execute('CREATE TABLE "Dates" (different INTEGER)')
+        db.execute('INSERT INTO "Dates" VALUES (59)')
+        db.execute("CREATE VIEW hidden AS SELECT 1")
+    db.close()
+    for raw, filename, key in [
+        (buffer.getvalue(), "book.xlsx", "Numbers"),
+        (path.read_bytes(), "test.db", "Dates"),
+    ]:
+        choices = ok(upload(c, base, raw, filename))["choices"]
+        assert key in choices and "hidden" not in choices
+        assert upload(c, base, raw, filename, selection="hidden").status_code == 422
+        url, version = paths(base, ok(upload(c, base, raw, filename, selection=key)))
+        assert ok(c.get(url))["selected"]["options"] == {"selection": key}
+        assert ok(c.get(version + "/rows"))["rows"] == [["59"]]
+        assert c.get(version + "/download?format=original").content == raw
+
+
+def test_parquet_and_rejected_uploads(client, tmp_path):
+    c = client
+    base = workspace(c)
+    c.app.state.settings.upload_limit_mb = 1
+    for content, filename, status in [
+        (b"x", "../test.csv", 422),
+        (b"x", "x.exe", 415),
+        (b"", "empty.csv", 422),
+        (b"x" * 1048577, "big.json", 413),
+        (b"broken", "fake.parquet", 422),
+        (b"a,a\n1,2", "bad.csv", 422),
+        (b'[{"a":[1]}]', "nested.json", 422),
+        (b"broken", "fake.db", 422),
+    ]:
+        assert upload(c, base, content, filename).status_code == status
+    assert ok(c.get(base))["items"] == []
+    assert not list((tmp_path / "tmp").iterdir())
+    buffer = io.BytesIO()
+    pq.write_table(pa.table({"test": [1, None]}), buffer)
+    result = ok(upload(c, base, buffer.getvalue(), "tab.parquet"))
+    assert ok(c.get(paths(base, result)[1] + "/rows"))["rows"] == [["1"], [None]]
+
+
+def test_generation_and_samples(client):
+    c = client
+    base = workspace(c)
+    samples = ok(c.get(base))["samples"]
+    assert len(samples) == 5
+    for key in samples:
+        item = ok(c.post(base + "/sample", json={"sample": key}))
+        assert ok(c.get(paths(base, item)[0]))["selected"]["row_count"] > 0
+    config = {
+        "name": "Generated",
+        "task": "classification",
+        "rows": 200,
+        "features": 4,
+        "classes": 3,
+        "missing": 20,
+        "outliers": 5,
+        "duplicates": 10,
+        "noise": 2,
+        "imbalance": 30,
+        "seed": 917,
+    }
+
+    def generate(body):
+        result = ok(c.post(base + "/generate", json=body))
+        detail = ok(c.get(paths(base, result)[0]))
+        assert detail["selected"]["row_count"] == 200
+        assert sum(col["null_count"] for col in detail["columns"]) > 0
+        return detail["selected"]["sha256"]
+
+    assert generate(config) == generate(config)
+    assert generate({**config, "task": "regression"}) != generate(config)
+    assert c.post(base + "/generate", json={**config, "features": 1}).status_code == 422
+    assert (
+        c.post(base + "/generate", json={**config, "missing": 101}).status_code == 422
+    )
+
+
+def test_interrupted_import_preserves_previous_version(client, tmp_path, monkeypatch):
+    import subprocess
+
+    c = client
+    base = workspace(c)
+    original = b"first,second\n1,2\n"
+    result = ok(upload(c, base, original))
+    url, v1 = paths(base, result)
+
+    def timeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired(cmd="parser", timeout=25)
+
+    monkeypatch.setattr("app.modules.datasets.ingest.subprocess.run", timeout)
+    assert (
+        upload(c, base, b"replacement\n4\n", dataset_id=result["id"]).status_code == 422
+    )
+    assert len(ok(c.get(url))["versions"]) == 1
+    assert c.get(v1 + "/download?format=original").content == original
+    assert not list((tmp_path / "tmp").iterdir())

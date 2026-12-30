@@ -13,7 +13,7 @@ A local, no-code workspace for tabular data science. The design follows a datase
 - [Navigation and interaction](docs/ui-design.md)
 - [Delivery and testing](docs/development-roadmap.md)
 
-## Local development • Phase 3
+## Local development • Phase 4
 
 Use Node 24 with npm, Python 3.12 with uv, and a running PostgreSQL 17 server. These are the versions used for validation. No containers or model credentials are required. Run commands from the repository root unless specified. Keep both development servers local.
 
@@ -96,3 +96,7 @@ npm run e2e
 ```
 
 Alternatively set CHROMIUM_PATH to an installed Chromium executable and skip the download. To test the production build alongside development, add http://localhost:3001 to the backend CORS_ORIGINS JSON list and restart the API. Then run npm run start -- -p 3001 after building, then set E2E_BASE_URL=http://localhost:3001 for npm run e2e. Stop foreground servers with Ctrl+C. Use npm run format in frontend and uv run ruff format in backend to apply formatting.
+
+## Dataset Hub
+
+With PostgreSQL running, follow the setup commands above to sync the new Python dependencies and apply migration 0b32040b6cae. The ingestion subprocess requires Linux resource limits. No separate worker service is needed. Open a project and choose **Open datasets** for upload, the sample library or synthetic generation. Read the [Dataset Hub guide](docs/dataset-hub.md) for file requirements, versioning, the optional licensed import script and resource limits. The deployment is local. Set UPLOAD_LIMIT_MB in backend/.env to reduce the default 100 MiB upload limit. The Playwright suite includes dataset writes and downloads, so use disposable test storage.

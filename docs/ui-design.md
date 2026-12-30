@@ -10,8 +10,12 @@ The public home at / explains the workflow and opens /dashboard. The shell has a
 |/projects/new, /projects/[projectId]|Create, inspect, edit or confirm project deletion|
 |/dashboard, /projects|Service status, then owned projects and creation|
 |/projects/[projectId]/overview (planned)|Active version, recent jobs and next action|
-|…/datasets|Upload, validation feedback and version picker|
-|…/datasets/[datasetId]/preview|Paginated table, types and missing counts|
+|…/datasets|Dataset Hub with project-scoped search and three import paths|
+|…/datasets/upload|Drop or browse a file, select a sheet or table, choose a new dataset or an existing destination and monitor upload progress|
+|…/datasets/library|Copy a local scikit-learn sample|
+|…/datasets/generate|Configure classification or regression and data quality settings|
+|…/datasets/[datasetId]|Inspect schema and history, download, rename, append or delete|
+|…/datasets/[datasetId]/preview|Paginated rows, typed sorting, search, filters, downloads and version selection|
 |…/datasets/[datasetId]/clean|Ordered recipe, before/after preview and commit|
 |…/datasets/[datasetId]/explore|Column controls, Plotly charts and equivalent summary table|
 |…/training, …/runs/[runId]|Task, features, split, metric, budget, progress and comparison|

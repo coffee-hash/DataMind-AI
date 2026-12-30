@@ -17,8 +17,9 @@ import { Illustration } from "@/components/illustration";
 const features = [
   {
     Icon: Database,
-    name: "Data preparation",
-    description: "Import datasets, handle missing values and clean messy data.",
+    name: "Dataset Hub",
+    available: true,
+    description: "Upload, generate and preview datasets in a private project.",
     color: "text-blue-600 bg-blue-100",
   },
   {
@@ -130,12 +131,15 @@ export default function Home() {
             <h2 className="text-[30px] font-bold tracking-[-.05em]">
               Platform features
             </h2>
-            <span className="text-xs font-medium text-subtle bg-muted rounded-full px-3 py-1.5">
-              Coming soon
-            </span>
+            <Link
+              href="/projects"
+              className="text-sm font-semibold inline-flex items-center gap-2 text-accent"
+            >
+              My projects <ArrowRight size={16} />
+            </Link>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {features.map(({ Icon, name, description, color }) => (
+            {features.map(({ Icon, name, description, color, available }) => (
               <Card key={name}>
                 <div
                   className={
@@ -148,6 +152,15 @@ export default function Home() {
                   {name}
                 </h3>
                 <p className="text-sm leading-6 text-subtle">{description}</p>
+                <div className="mt-4 text-xs font-semibold">
+                  {available ? (
+                    <Link className="text-accent" href="/projects">
+                      Choose a project →
+                    </Link>
+                  ) : (
+                    <span className="text-subtle">Coming soon</span>
+                  )}
+                </div>
               </Card>
             ))}
           </div>
@@ -158,9 +171,9 @@ export default function Home() {
           </h2>
           <ol className="grid md:grid-cols-3 gap-7">
             {[
-              "Upload a CSV or Parquet file to a private project.",
-              "Review your data, choose a target and compare models.",
-              "Explore predictions and export a report.",
+              "Create a private project and open its Dataset Hub.",
+              "Upload a file, choose a sample or generate synthetic data.",
+              "Check column types, filter the preview and download a version.",
             ].map((text, i) => (
               <li key={text} className="flex gap-4 text-subtle">
                 <span className="text-accent font-bold">0{i + 1}</span>
@@ -169,8 +182,7 @@ export default function Home() {
             ))}
           </ol>
           <p className="mt-10 text-sm text-subtle">
-            This workflow is in development. The dashboard now links to private
-            projects and shows live service health.
+            Each version keeps its own schema and normalized Parquet file.
           </p>
         </section>
       </main>

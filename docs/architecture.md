@@ -32,15 +32,15 @@ flowchart LR
 
 ## Storage and ingestion
 
-Use STORAGE_ROOT outside public assets. incoming and tmp are private staging areas. projects/{owner_uuid}/{project_uuid}/ contains raw, versions, models, predictions, reports and indexes. Use server UUIDs for filenames. A relative artifact key is resolved under the verified project root. Reject symlinks, absolute paths and escaping segments. Never mount this directory as static files.
+Phase 4 uses synchronous requests and a bounded subprocess per import. The durable job architecture below is planned. See [Dataset Hub](dataset-hub.md) for limits and formats.
 
-1. Authorize before reading. Stream chunks into incoming with byte count, quota and SHA-256. Treat the original name as display text. Check file signature and parseability. Reject archives, nested schemas, duplicate headers and invalid encoding.
-2. Move to immutable raw storage, create dataset and ingest job atomically in metadata. Clean unreferenced files after failures. Inspect Parquet metadata and bound decoded bytes, rows, columns, string lengths and elapsed time even for compressed inputs.
-3. Infer a candidate schema with PyArrow. Validate all batches against it. Report row/column conversion errors without logging values. Preserve null semantics and assign stable internal row IDs. Write chunked Parquet to tmp on the same filesystem, verify count and digest, then rename and commit metadata with job success.
-4. DuckDB reads selected columns with bound values and validated identifiers from the schema. Disable extension loading and arbitrary file queries. Use Pandas, NumPy, SciPy and Statsmodels for bounded analyses. Cap conversions to memory. Preview from Parquet. Cleaning creates a child version with an ordered recipe. Learned transforms follow the [training rules](ml-workflow.md).
-5. Downloads recheck scope and use attachment headers. Escape spreadsheet formula prefixes on CSV export. Project removal first blocks reads and jobs, stops workers, purges Chroma and files idempotently, then cascades metadata. Sweep abandoned staging and unreferenced outputs after a grace period. Pause writes for coordinated database and filesystem backups.
+1. Require a live session and session-bound CSRF token for ingestion. Resolve project ownership and any existing dataset first. Stream uploads to a private temporary directory under STORAGE_ROOT/tmp. Validate size while streaming. Discard the staging directory on validation failure or after a sheet/table listing.
+2. Launch the format reader or generator with limited resources and a restricted environment. Validate shape, unique headers, scalar types and decoded size. Write compressed Parquet with PyArrow. Return only bounded schema and source metadata to the API.
+3. Recheck ownership and lock the project row. Allocate immutable version metadata with a digest and per-column null counts. Publish the staged directory to STORAGE_ROOT/projects/{owner_uuid}/{project_uuid}/{dataset_uuid}/{version_uuid}/ using an atomic rename. File names are original and data.parquet. No submitted name enters a path. A commit failure removes the published directory.
+4. Recheck ownership on details, row queries and downloads. DuckDB uses generated aliases, allowlisted predicates and bound parameters on normalized Parquet. No user SQL is accepted. Return attachments through authenticated endpoints only.
+5. For deletion, move the dataset or project directory into private staging before cascading metadata deletion. Restore it if commit fails and purge it on success. Disk and database commits cannot be fully atomic across a host crash. Pause writes for coordinated backups. Reconcile staging and artifact directories against committed version UUIDs before recovery.
 
-## Durable operations
+## Durable operations (planned)
 
 Insert a queued job and its validated parameters in one transaction. Claim the oldest eligible row with FOR UPDATE SKIP LOCKED, assign a lease UUID, mark running and commit. A supervisor launches a bounded child with thread and memory limits. Heartbeat every 5 s. Update stage, monotonic percentage and sequence at most once per second. Check cancellation between batches, trials and epochs. Terminate stuck children after a grace period. Mark stale leases failed after 60 s without heartbeat. Gate completion on the current lease and absence of cancellation inside the publishing transaction.
 

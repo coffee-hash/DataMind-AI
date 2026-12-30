@@ -9,6 +9,7 @@ from app.db.engine import build_engine
 from app.health import router
 from app.modules.auth.routes import router as auth_router
 from app.modules.auth.security import Limiter, decode
+from app.modules.datasets.routes import router as dataset_router
 from app.modules.projects.routes import router as projects_router
 from app.storage.layout import prepare_storage
 
@@ -45,10 +46,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=settings.cors_origins,
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
         allow_credentials=True,
-        allow_headers=["Content-Type", "X-CSRF-Token"],
+        allow_headers=["Content-Type", "X-CSRF-Token", "X-File-Name"],
         expose_headers=["X-Request-ID"],
     )
     app.include_router(router, prefix="/api/v1")
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(projects_router, prefix="/api/v1")
+    app.include_router(dataset_router, prefix="/api/v1")
     return app

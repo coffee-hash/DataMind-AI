@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from pydantic import BaseModel, StringConstraints, model_validator
 from sqlalchemy import select, tuple_
 from sqlalchemy.exc import IntegrityError
@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.http import Problem
 from app.db.models import Project
 from app.modules.auth.security import DB, Active
+from app.storage.datasets import delete_tree
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 Name = Annotated[
@@ -110,6 +111,9 @@ def edit(project_id: UUID, data: Edit, db: DB, active: Active) -> View:
 
 
 @router.delete("/{project_id}", status_code=204)
-def remove(project_id: UUID, db: DB, active: Active):
-    db.delete(owned(db, active.user_id, project_id))
-    db.commit()
+def remove(project_id: UUID, db: DB, active: Active, request: Request):
+    item = owned(db, active.user_id, project_id)
+    db.refresh(item, with_for_update=True)
+    delete_tree(
+        db, item, request.app.state.settings.storage_root, active.user_id, project_id
+    )
