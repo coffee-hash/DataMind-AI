@@ -1,6 +1,6 @@
 # API contract
 
-All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Phase 7 includes health, identity, sessions, projects, datasets, version profiles, preprocessing and exploration. Job contracts are planned. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
+All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Phase 8 includes health, identity, sessions, projects, datasets, version profiles, preprocessing, exploration and AutoML. Generic job contracts are planned. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
 
 |Method and path|Input|Success body|
 |---|---|---|
@@ -82,3 +82,36 @@ GET /health/db returns 503 on connection or query failure. Error envelope for al
 Use 400 malformed input, 401 expired session, 403 CSRF, 404 absent or foreign, 409 conflict, 413 size, 415 type, 422 validation, 429 rate limit, 500 unexpected and 503 dependency unavailable. Include X-Request-ID. Never echo rejected values. Do not automatically retry POST.
 
 Future WebSocket /api/v1/projects/{project_id}/jobs/{id}/events uses same-origin cookie authentication. Reject invalid scope, send current Job on connect then full snapshots with increasing seq. Ignore stale seq, reconnect with capped backoff and use GET fallback. Close on terminal state or revoked access.
+
+## Phase 8 • AutoML
+
+Base path `/projects/{project_id}/datasets/{dataset_id}/versions/{version_id}/training` requires an active owner session. POST requests require CSRF proof. Paths below are relative to this base.
+
+|Method|Path|Response|
+|---|---|---|
+|GET|base|{algorithms, metrics, recipes, jobs} with task-specific choices and latest 30 job snapshots|
+|POST|base|202 job snapshot, 422 invalid configuration or 429 trainer busy|
+|GET|/{job_id}|Job snapshot|
+|POST|/{job_id}/cancel|Current snapshot, cancelling if still active|
+|WebSocket|/{job_id}/events|Initial and changed snapshots until terminal state. Requires allowed Origin and valid session cookie. Closed connections can fall back to HTTP.|
+
+POST body template, substituting actual column names from version metadata
+
+```json
+{
+  "task": "binary",
+  "target": "<label>",
+  "features": ["<input>"],
+  "time": null,
+  "recipe_id": null,
+  "algorithms": ["KNN", "Random forest"],
+  "metric": "accuracy",
+  "test_percent": 20,
+  "folds": 3,
+  "seed": 42,
+  "seconds": 120,
+  "clusters": 3
+}
+```
+
+Task keys are binary, multiclass, regression, clustering and forecast. Clustering has a null target. Forecast requires a time column, empty features and no recipe. Use exact catalog strings. A snapshot contains id, created, state, progress (0–100), stage, duration (seconds), config and results. States are queued, running, cancelling, cancelled, timed_out, failed and completed. Each result has id, algorithm, duration, nullable error and optional validation and test scores. See [evaluation semantics](automl.md).

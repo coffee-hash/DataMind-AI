@@ -150,7 +150,7 @@ def current(request: Request, db: DB) -> LoginSession:
     if not request.state.identity:
         raise unauthorized()
     uid, sid = request.state.identity
-    if request.method not in ("GET", "HEAD"):
+    if request.scope["type"] == "http" and request.method not in ("GET", "HEAD"):
         verify_csrf(request, sid)
     session = db.scalar(
         select(LoginSession)

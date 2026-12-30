@@ -124,3 +124,19 @@ Open **Dataset Hub → Explore** or use **Explore** from the selected version’
 ### Limits and decisions
 
 The synchronous worker retains its local CPU and memory limits. A version supports up to 12 saved cards and color grouping supports up to 12 levels. Chart sampling and aggregation caps are explained in the studio guide. Statistical tests are exploratory, with unadjusted p-values. Global filters are temporary. Permanent chart filters belong to the saved specification. The Phase 7 brief prioritized EDA. Training and later phases remain unimplemented.
+
+## Phase 8 • AutoML Studio
+
+Dataset Hub and dataset workspaces now link to an eight-section training form. A profile suggests the task. Users can override it, configure columns, preprocessing, models, metric, split, folds, seed and time budget, cancel a run and revisit results. The [AutoML guide](docs/automl.md) lists all supported algorithms and evaluation rules. [Local setup](README.md) covers installation and execution.
+
+Migration 78fefa3f8887 adds experiments, training_jobs, trained_models and model_metrics. A bounded child process fits selected candidates and applicable baselines. Training-only pipelines and split positions are saved with the models. Only the validation winner is scored on the test partition. The API checks version ownership, streams job changes over authenticated WebSockets and provides HTTP snapshots.
+
+### Verification
+
+- 104 Pytest tests passed, including every candidate family, split boundaries, missing values first encountered after fitting, incompatible weighted candidates, cancellation, access isolation, progress and persistence. Statsmodels emitted three NumPy deprecation warnings during ARIMA testing.
+- 10 Vitest and 12 production Chromium Playwright tests passed. The AutoML journey passed again after the backend restart. It checks problem suggestion, receipt of a WebSocket frame, final scoring and results after refresh. A separate local reload of the winning Iris artifact reproduced its recorded accuracy of 1.0 on the same 31 held-out rows. This is one sample run.
+- Production build, TypeScript, ESLint, Prettier, Ruff lint and formatting passed. The isolated PostgreSQL migration round trip passed. The development database is at head with no Alembic drift.
+
+### Limits and decisions
+
+Use one local API process with one training slot. Interrupted jobs do not resume. Models use fixed hyperparameters. Univariate forecasting assumes regular spacing. DBSCAN and agglomerative clustering use a nearest-neighbor assignment proxy for unseen rows. Test isolation is per run. Reusing a test set to choose between runs can bias results. The updated roadmap places neural training after Phase 8. No subsequent phase was implemented.

@@ -11,12 +11,13 @@ A local, no-code workspace for tabular data science. The design follows a datase
 - [Data quality, sampling and score rules](docs/profiling.md)
 - [Preprocessing and feature engineering](docs/preprocessing.md)
 - [Exploration studio and statistical tests](docs/exploration.md)
+- [AutoML Studio](docs/automl.md)
 - [Training and inference](docs/ml-workflow.md)
 - [Grounded assistant](docs/ai-architecture.md)
 - [Navigation and interaction](docs/ui-design.md)
 - [Delivery and testing](docs/development-roadmap.md)
 
-## Local development • Phase 7
+## Local development • Phase 8
 
 Use Node 24 with npm, Python 3.12 with uv, and a running PostgreSQL 17 server. These are the versions used for validation. No containers or model credentials are required. Run commands from the repository root unless specified. Keep both development servers local.
 
@@ -117,3 +118,7 @@ Upgrade an existing checkout with `(cd backend && uv sync --locked && uv run ale
 From an existing checkout, run `(cd backend && uv sync --locked && uv run alembic upgrade head)` and `(cd frontend && npm ci)`. Restart both services. Choose **Dataset Hub → Explore**. Use **Automatic EDA** for computed highlights, **Chart builder** for custom plots or **Hypothesis tests** for comparisons. See the [studio guide](docs/exploration.md) for sample caps, statistical assumptions and the API.
 
 If port 8000 is reserved, use `uv run uvicorn app.main:create_app --factory --port 8018 --no-access-log` from backend and `API_ORIGIN=http://127.0.0.1:8018 npm run dev` from frontend.
+
+### Phase 8 • AutoML Studio
+
+On an existing installation run `(cd backend && uv sync --locked && uv run alembic upgrade head)` and `(cd frontend && npm ci)`. Start one API process and the web app as above. From **Dataset Hub → Train**, select a version, target and candidates. Start training, watch progress and compare validation metrics with the winner's final test result. See [AutoML Studio](docs/automl.md) for splitting, assumptions and resource limits.

@@ -123,3 +123,44 @@ class Visualization(Record):
     )
     position: Mapped[int]
     config: Mapped[dict] = mapped_column(JSON)
+
+
+class Experiment(Record):
+    __tablename__ = "experiments"
+    version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="CASCADE"), index=True
+    )
+    digest: Mapped[str]
+    config: Mapped[dict] = mapped_column(JSON)
+
+
+class TrainingJob(Record):
+    __tablename__ = "training_jobs"
+    experiment_id: Mapped[UUID] = mapped_column(
+        ForeignKey("experiments.id", ondelete="CASCADE"), unique=True
+    )
+    state: Mapped[str]
+    progress: Mapped[int]
+    stage: Mapped[str]
+    duration: Mapped[float]
+
+
+class TrainedModel(Record):
+    __tablename__ = "trained_models"
+    job_id: Mapped[UUID] = mapped_column(
+        ForeignKey("training_jobs.id", ondelete="CASCADE"), index=True
+    )
+    algorithm: Mapped[str]
+    artifact: Mapped[str | None]
+    error: Mapped[str | None]
+    duration: Mapped[float]
+
+
+class ModelMetric(Record):
+    __tablename__ = "model_metrics"
+    model_id: Mapped[UUID] = mapped_column(
+        ForeignKey("trained_models.id", ondelete="CASCADE"), index=True
+    )
+    phase: Mapped[str]
+    name: Mapped[str]
+    value: Mapped[float]

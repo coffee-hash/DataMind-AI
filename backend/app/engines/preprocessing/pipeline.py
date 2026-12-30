@@ -100,7 +100,7 @@ def split(frame, config):
         ) from exc
 
 
-def recommend(train, config):
+def recommend(train, config, *, impute_all=False):
     X = features(train, config)
     steps = []
     reasons = []
@@ -119,7 +119,7 @@ def recommend(train, config):
     others = [c for c in X if c not in nums]
 
     def missing(names):
-        return [c for c in names if X[c].isna().any()]
+        return [c for c in names if impute_all or X[c].isna().any()]
 
     suggest(
         "median",

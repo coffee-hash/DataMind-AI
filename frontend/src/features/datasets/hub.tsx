@@ -142,6 +142,11 @@ export function Hub() {
                     </Link>
                   </Button>
                   <Button variant="ghost" asChild>
+                    <Link href={base + "/" + id + "/train?version=" + v.id}>
+                      Train
+                    </Link>
+                  </Button>
+                  <Button variant="ghost" asChild>
                     <Link href={base + "/" + id + "/quality?version=" + v.id}>
                       Quality
                     </Link>

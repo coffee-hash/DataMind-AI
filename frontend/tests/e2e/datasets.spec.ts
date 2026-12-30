@@ -306,3 +306,30 @@ test("EDA recommendations, filtered tests, builder and version dashboard", async
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
+
+test("AutoML suggests a task and persists the holdout result", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(90000);
+  await openHub(page, baseURL!);
+  await page.getByRole("link", { name: /Dataset library/ }).click();
+  await page.getByRole("button", { name: "Import Iris" }).click();
+  await page.getByRole("link", { name: "Train", exact: true }).click();
+  await page.getByLabel(/Target column/).selectOption({ index: 5 });
+  await expect(page.getByText(/Suggested · Multiclass/)).toBeVisible({
+    timeout: 30000,
+  });
+  let streamed = false;
+  page.on("websocket", (socket) => {
+    if (socket.url().endsWith("/events"))
+      socket.on("framereceived", () => {
+        streamed = true;
+      });
+  });
+  await page.getByRole("button", { name: "Start training" }).click();
+  await expect(page.getByText(/Final test ·/)).toBeVisible({ timeout: 45000 });
+  expect(streamed).toBe(true);
+  await page.reload();
+  await expect(page.locator("tbody tr")).toHaveCount(3);
+});

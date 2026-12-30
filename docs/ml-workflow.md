@@ -1,8 +1,8 @@
 # Training, evaluation and prediction
 
-## Phase 6 boundary
+## Phase 8 boundary
 
-The [preprocessing engine](preprocessing.md) provides versioned recipes and a fold-specific fit and transform interface. Prediction previews exercise the split and transformation path. Candidate training, final evaluation, split manifests and model persistence below remain planned.
+The [preprocessing engine](preprocessing.md) provides versioned recipes and a fold-specific fit and transform interface. Prediction previews exercise the split and transformation path. [AutoML Studio](automl.md) implements classical model comparisons, split manifests, persistence and winner evaluation. The broader contract below describes the intended lifecycle including future capabilities.
 
 ## Common contract
 

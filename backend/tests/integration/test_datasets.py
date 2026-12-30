@@ -419,3 +419,46 @@ def test_exploration_board(client):
     workspace(c, "explorer@example.com")
     assert c.post(path, json={}).status_code == 404
     assert c.delete(path + "/charts/" + ids[1]).status_code == 404
+
+
+def test_training(client, tmp_path):
+    import time
+
+    c = client
+    base = workspace(c)
+    raw = "x,y\n" + "".join(f"{i},{i % 2}\n" for i in range(80))
+    _, version = paths(base, ok(upload(c, base, raw.encode())))
+    path = version + "/training"
+    plan = {
+        "task": "binary",
+        "target": "y",
+        "features": ["x"],
+        "algorithms": ["KNN", "SVM"],
+        "metric": "accuracy",
+    }
+    assert c.post(path, json={**plan, "algorithms": ["ARIMA"]}).status_code == 422
+    job = path + "/" + c.post(path, json=plan).json()["id"]
+    assert c.post(path, json=plan).status_code == 429
+    c.post(job + "/cancel").raise_for_status()
+    for _ in range(40):
+        if ok(c.get(job))["state"] == "cancelled":
+            break
+        time.sleep(0.1)
+    assert ok(c.get(job))["state"] == "cancelled"
+    time.sleep(0.3)
+    job = path + "/" + c.post(path, json=plan).json()["id"]
+    with c.websocket_connect(
+        job + "/events", headers={"origin": "http://localhost:3000"}
+    ) as ws:
+        while True:
+            data = ws.receive_json()
+            if data["state"] not in ("queued", "running"):
+                break
+    assert data["state"] == "completed", data
+    assert len(data["results"]) == 3
+    assert sum("test" in r for r in data["results"]) == 1
+    assert len(list(tmp_path.rglob("*.joblib"))) == 3
+    assert ok(c.get(path))["jobs"][0] == data
+    workspace(c, "other@example.com")
+    assert c.get(job).status_code == 404
+    assert c.post(job + "/cancel").status_code == 404
