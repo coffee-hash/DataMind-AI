@@ -32,7 +32,7 @@ flowchart LR
 
 ## Storage and ingestion
 
-Phase 4 uses synchronous requests and a bounded subprocess per import. The durable job architecture below is planned. See [Dataset Hub](dataset-hub.md) for limits and formats.
+Imports and [version profiles](profiling.md) use synchronous requests with a shared limit of two local subprocesses. The profiling module checks scope, releases its connection during analysis and locks the project to publish results. The tabular engine reads normalized Parquet. Changing weights or target reuses stored summaries. The durable job architecture below is planned. See [Dataset Hub](dataset-hub.md) for limits and formats.
 
 1. Require a live session and session-bound CSRF token for ingestion. Resolve project ownership and any existing dataset first. Stream uploads to a private temporary directory under STORAGE_ROOT/tmp. Validate size while streaming. Discard the staging directory on validation failure or after a sheet/table listing.
 2. Launch the format reader or generator with limited resources and a restricted environment. Validate shape, unique headers, scalar types and decoded size. Write compressed Parquet with PyArrow. Return only bounded schema and source metadata to the API.

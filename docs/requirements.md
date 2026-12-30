@@ -24,6 +24,7 @@ A host administrator can access disk and database contents. Isolation is enforce
 |F01|Service visibility|Dashboard independently reports live API and database probes and recovers after outage.|
 |F02|Identity and projects|Register, sign in, refresh, sign out and create, rename or delete projects. A second account receives 404 for private IDs.|
 |F03|Ingestion|Validate uploads, import samples or generate data. Preview inferred types, nulls and paginated rows. Sort, filter, search, rename, version, download and delete. Failed import publishes no partial version.|
+|F03a|Quality|Generate and save version-specific dataset and column statistics. Explain each configurable deduction and skipped check. Label sample sizes, prioritize suggestions and leave source files unchanged.|
 |F04|Cleaning|Preview and commit casts, renames, deduplication, missing-value policies and filters. Original and recipe remain accessible.|
 |F05|Exploration|Select columns for distributions, correlations, grouped summaries and missingness. Label sampled charts and reject incompatible types.|
 |F06|Training|Select version, target, features, task, split and budget. Compare validation metrics for classical and neural candidates.|

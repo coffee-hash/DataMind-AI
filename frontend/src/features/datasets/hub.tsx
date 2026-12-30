@@ -132,9 +132,14 @@ export function Hub() {
                   </div>
                 </div>
                 <p className="text-sm text-subtle">{dimensions(v)}</p>
-                <div className="flex gap-1">
+                <div className="flex flex-wrap gap-1">
                   <Button variant="outline" asChild>
                     <Link href={base + "/" + id + "/preview"}>Preview</Link>
+                  </Button>
+                  <Button variant="ghost" asChild>
+                    <Link href={base + "/" + id + "/quality?version=" + v.id}>
+                      Quality
+                    </Link>
                   </Button>
                   <Button variant="ghost" asChild>
                     <Link href={base + "/" + id}>Details</Link>

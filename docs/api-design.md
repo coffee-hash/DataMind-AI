@@ -1,6 +1,6 @@
 # API contract
 
-All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Phase 4 includes health, identity, sessions, projects and datasets. Job contracts are planned. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
+All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Phase 5 includes health, identity, sessions, projects, datasets and version profiles. Job contracts are planned. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
 
 |Method and path|Input|Success body|
 |---|---|---|
@@ -36,6 +36,8 @@ Below, P means /projects/{project_id}. Require the session cookie and X-CSRF-Tok
 |DELETE P/datasets/{id}|none|204 including all versions|
 |GET P/datasets/{id}/versions/{vid}/rows|offset, limit, sort, descending, search, column, op, value|{total,rows} with ordered string or null cells|
 |GET P/datasets/{id}/versions/{vid}/download|format original or parquet (default)|binary attachment|
+|GET P/datasets/{id}/versions/{vid}/profile|none|Saved quality report or null|
+|POST P/datasets/{id}/versions/{vid}/profile|{} or optional target and weights|version_id, digest, created_at, report. See [profiling contract](profiling.md)|
 |POST P/versions/{id}/clean|steps array of {op,column,options}, preview boolean|sample rows and warnings for preview, otherwise Job|
 |POST P/analyses|version_id, kind, columns, options|Job|
 |POST P/runs|training request below|Job|

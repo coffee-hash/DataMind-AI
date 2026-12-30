@@ -67,3 +67,22 @@ The project workspace now includes the Dataset Hub, upload, sample library, synt
 ### Limitations
 
 Ingestion is synchronous with Linux subprocess limits. XLSX and SQLite discovery require a second transfer for the selected import. No external dataset was downloaded. The optional OpenML utility was checked offline with a test loader. Encoding detection is heuristic. No cleaning, training, background job or subsequent phase was implemented.
+
+## Phase 5 • Automated profiling and quality analysis complete
+
+Choose **Quality** in the Dataset Hub or **Data quality** in Details or Preview. Follow the [local setup and upgrade commands](README.md) and [profiling guide](docs/profiling.md). Migration dbe0c4fd0033 adds a unique, cascading dataset_profiles record per analyzed version. Existing imports can be analyzed directly.
+
+- The dashboard shows a score, dimensions, memory, type counts, nulls, duplicate records, searchable statistics, distributions, IQR fences and ranked recommendations. Select a classification target for the imbalance check.
+- Eleven checks include evidence, thresholds, eligible denominators, editable weights, points and N/A reasons. Possible identifiers and high cardinality are advisory by default. Rescoring uses stored statistics.
+- Large inputs use a labeled deterministic sample for text type inference and correlations. All other counts and descriptive statistics use the full version. Neither uploaded nor normalized data changes.
+
+### Verification
+
+- Pytest passed 31 tests with PostgreSQL, covering all seven source paths including all five built-in samples, stored versions, exact file round trips, project and user isolation, CSRF, rollback on worker timeout, cascades, reference statistics, score reconciliation, missing values, extreme numbers and sampling.
+- Vitest passed 6 tests. All 9 Playwright tests passed against the production build. The first attempt started before the server was listening. Two subsequent full runs passed. The quality workflow also passed in development, including a 10,010-row import, Plotly histogram, saved settings and mobile layout.
+- Local worker checks completed for 19,531 × 256 correlated numeric values and 250,000 × 20 text values. These are individual checks on this host.
+- Production build, TypeScript, ESLint, Prettier, Ruff, relative links, JSON examples and both Mermaid diagrams passed. Migration upgrade, downgrade and re-upgrade passed on a disposable database. Development is at head with no schema drift.
+
+### Limits and decisions
+
+Profiling starts on first view within the existing synchronous Linux worker limits. Only the latest assessment is stored per version. Missingness, type hints, correlation, class balance and unusual values require domain judgment. The score is a configurable review aid. Numeric summaries use binary64. Text labels in the report are shortened to 120 characters. The Phase 5 request moved durable jobs out of this phase. No automatic cleaning, training or later phase was implemented.

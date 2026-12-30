@@ -100,3 +100,55 @@ test("sample library and seeded generator preview on mobile", async ({
   await page.getByRole("button", { name: "Generate dataset" }).click();
   await expect(page.getByText("1–25 of 70 rows")).toBeVisible();
 });
+
+test("version quality, sampled labels, distributions and persistent weights", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120000);
+  await openHub(page, baseURL!);
+  await page.getByRole("link", { name: /Upload dataset/ }).click();
+  const raw =
+    "amount,region,group\n" +
+    Array.from({ length: 10010 }, (_, i) =>
+      [
+        i === 0 ? 99999 : i % 100,
+        i % 10 === 0 ? "" : i % 3 ? "East" : "east",
+        i % 5 ? "one" : "two",
+      ].join(","),
+    ).join("\n");
+  await page.getByLabel("Choose dataset file").setInputFiles({
+    name: "orders.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(raw),
+  });
+  await page.getByRole("button", { name: "Import dataset" }).click();
+  await page.getByRole("link", { name: "Data quality" }).click();
+  await expect(page.getByText("Sampled analysis")).toBeVisible();
+  await expect(page.getByText("1,001 null cells")).toBeVisible();
+  await expect(page.locator(".js-plotly-plot .barlayer")).toBeVisible();
+  await page.getByLabel("Classification target").selectOption("2");
+  await expect(page.getByText(/Largest 8,008/)).toBeVisible();
+  await expect(
+    page.getByText("Class imbalance", { exact: true }).first(),
+  ).toBeVisible();
+  await page.getByLabel("Find a column").fill("reg");
+  await page
+    .getByRole("table", { name: "Column statistics" })
+    .getByRole("button", { name: "region" })
+    .click();
+  await expect(page.getByLabel("Distribution column")).toHaveValue("1");
+  const score = page.getByLabel("Quality score");
+  const before = await score.innerText();
+  await page.getByLabel("Duplicate records weight").fill("0");
+  await page.getByRole("button", { name: "Save weights" }).click();
+  await expect(score).not.toHaveText(before);
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.reload();
+  await expect(page.getByLabel("Duplicate records weight")).toHaveValue("0");
+  await expect(page.getByLabel("Classification target")).toHaveValue("2");
+  await expect(page.locator(".js-plotly-plot .barlayer")).toBeVisible();
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});

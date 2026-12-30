@@ -1,6 +1,6 @@
 # PostgreSQL schema
 
-Target PostgreSQL 17. This is the migration plan. Phase 3 implements users, sessions, password_reset_tokens and projects in revision 25432dfa88d0. Phase 4 adds datasets, dataset_versions and dataset_columns in revision 0b32040b6cae. Other tables remain planned. Use UUID primary key id and created_at timestamptz default now() everywhere. UUIDs are server generated. Fields are required unless marked ?. Names, keys, statuses and digests are text. *_at fields are timestamptz. *_id fields are UUIDs. Current version options use PostgreSQL JSON. Planned JSON fields use JSONB. Store bulk data on disk.
+Target PostgreSQL 17. This is the migration plan. Phase 3 implements users, sessions, password_reset_tokens and projects in revision 25432dfa88d0. Phase 4 adds datasets, dataset_versions and dataset_columns in revision 0b32040b6cae. Phase 5 adds dataset_profiles in revision dbe0c4fd0033. Other tables remain planned. Use UUID primary key id and created_at timestamptz default now() everywhere. UUIDs are server generated. Fields are required unless marked ?. Names, keys, statuses and digests are text. *_at fields are timestamptz. *_id fields are UUIDs. Current version options use PostgreSQL JSON. Planned JSON fields use JSONB. Store bulk data on disk.
 
 ## Logical dictionary
 
@@ -13,6 +13,7 @@ Target PostgreSQL 17. This is the migration plan. Phase 3 implements users, sess
 |datasets|project_id → projects, name, latest integer|index project_id|
 |dataset_versions|dataset_id → datasets, number integer, source, filename?, options JSON, row_count, column_count, original_bytes?, parquet_bytes, sha256|unique (dataset_id, number)|
 |dataset_columns|version_id → dataset_versions, position integer, name, dtype, null_count|unique (version_id, position)|
+|dataset_profiles|version_id → dataset_versions, digest varchar(64), report JSON with statistics, policy and deductions|unique version_id, cascade on delete|
 |jobs|kind, state, input JSON, stage, progress smallint, seq bigint, lease_id?, heartbeat_at?, cancel_at?, finished_at?, error_code?, retry_id? → jobs|progress 0..100, (created_at,id) where queued, heartbeat_at where running|
 |analyses|version_id → dataset_versions, job_id → jobs, kind, config JSON, summary JSON|unique job_id|
 |runs|version_id → dataset_versions, job_id → jobs, task, target, engine, config JSON, split_key, metrics JSON, environment JSON|unique job_id, (project_id,version_id,created_at)|
@@ -25,7 +26,7 @@ Target PostgreSQL 17. This is the migration plan. Phase 3 implements users, sess
 |reports|version_id → dataset_versions, job_id → jobs, manifest JSON, html_key|unique job_id|
 |audit_events|actor_id → users, action, resource_id?, request_id|(project_id,created_at)|
 
-The three dataset FKs use ON DELETE CASCADE. Every version is scoped through its dataset and project. Columns inherit that scope through the version. Paths derive from owner, project, dataset and version UUIDs. Version numbers start at one and column positions start at zero. A project row lock serializes publication and deletion. The stored SHA-256 covers normalized Parquet. Only uploads have original bytes and a filename. A future cleaning phase can introduce parent links and transform recipes.
+The four dataset FKs use ON DELETE CASCADE. Every version is scoped through its dataset and project. Columns and quality reports inherit that scope through the version. The profile digest copies the recorded Parquet SHA-256. Rescoring preserves the report creation time. Paths derive from owner, project, dataset and version UUIDs. Version numbers start at one and column positions start at zero. A project row lock serializes publication and deletion. The stored SHA-256 covers normalized Parquet. Only uploads have original bytes and a filename. A future cleaning phase can introduce parent links and transform recipes.
 
 Planned tables from jobs down include project_id → projects.id with ON DELETE CASCADE, UNIQUE(project_id,id) and a listing index (project_id,created_at,id). Each arrow between scoped tables is a composite FK (project_id,field) → (project_id,id). Add project scope keys to referenced tables when introducing these composite FKs. Add B-tree indexes on referencing FK columns where no existing index has the same leading keys. Global unique job IDs on outputs enforce one output per operation of that type. Do not index JSON without query evidence.
 
@@ -47,6 +48,7 @@ erDiagram
   projects ||--o{ datasets : contains
   datasets ||--o{ dataset_versions : snapshots
   dataset_versions ||--|{ dataset_columns : describes
+  dataset_versions ||--o| dataset_profiles : summarizes
   dataset_versions ||--o{ analyses : summarizes
   dataset_versions ||--o{ runs : trains
   runs ||--o| models : finalizes

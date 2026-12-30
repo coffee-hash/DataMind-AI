@@ -94,3 +94,12 @@ class DatasetColumn(Record):
     name: Mapped[str] = mapped_column(String(255))
     dtype: Mapped[str] = mapped_column(String(100))
     null_count: Mapped[int]
+
+
+class DatasetProfile(Record):
+    __tablename__ = "dataset_profiles"
+    version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="CASCADE"), unique=True
+    )
+    digest: Mapped[str] = mapped_column(String(64))
+    report: Mapped[dict] = mapped_column(JSON)

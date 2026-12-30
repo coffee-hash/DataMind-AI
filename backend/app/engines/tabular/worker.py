@@ -15,6 +15,11 @@ def convert(folder, kind, options):
     import pyarrow.parquet as pq
 
     pa.set_cpu_count(1)
+    if kind == "profile":
+        from app.engines.tabular.profiling import analyze
+
+        table = pq.ParquetFile(folder / "data.parquet").read(use_threads=False)
+        return analyze(table)
     if kind == "sample":
         table = sample(options["sample"])
     elif kind == "synthetic":
@@ -97,6 +102,8 @@ def main():
         result = {
             "error": "Cannot parse this source. Check the format, headers and consistent column types."
         }
+    if data["kind"] == "profile" and "error" in result:
+        result = {"error": "Could not profile the stored dataset within local limits."}
     print(json.dumps(result, allow_nan=False))
 
 

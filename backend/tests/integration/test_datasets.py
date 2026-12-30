@@ -7,7 +7,7 @@ from openpyxl import Workbook
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import Dataset, DatasetColumn, DatasetVersion
+from app.db.models import Dataset, DatasetColumn, DatasetProfile, DatasetVersion
 
 
 def workspace(c, email="reader@example.com", name="Test"):
@@ -75,11 +75,12 @@ def test_upload_version_filter_history_and_cleanup(client, tmp_path):
     assert len(ok(c.get(url, params={"version": item["version_id"]}))["versions"]) == 2
     assert ok(c.get(v1 + "/rows"))["total"] == 4
     assert ok(c.get(base))["items"][0]["latest"]["number"] == 2
+    assert ok(c.post(v1 + "/profile", json={}))["report"]["rows"] == 4
     assert c.delete(url).status_code == 204
     assert not list(tmp_path.rglob("data.parquet"))
     assert c.get(v1 + "/download").status_code == 404
     with Session(c.app.state.engine) as db:
-        for cls in (Dataset, DatasetVersion, DatasetColumn):
+        for cls in (Dataset, DatasetVersion, DatasetColumn, DatasetProfile):
             assert not db.scalar(select(func.count()).select_from(cls))
 
 
@@ -135,6 +136,8 @@ def test_workbook_and_sqlite_selection(client, tmp_path):
         url, version = paths(base, ok(upload(c, base, raw, filename, selection=key)))
         assert ok(c.get(url))["selected"]["options"] == {"selection": key}
         assert ok(c.get(version + "/rows"))["rows"] == [["59"]]
+        stats = ok(c.post(version + "/profile", json={}))["report"]["columns"][0]
+        assert stats["numbers"]["mean"] == 59
         assert c.get(version + "/download?format=original").content == raw
 
 
@@ -158,6 +161,10 @@ def test_parquet_and_rejected_uploads(client, tmp_path):
     buffer = io.BytesIO()
     pq.write_table(pa.table({"test": [1, None]}), buffer)
     result = ok(upload(c, base, buffer.getvalue(), "tab.parquet"))
+    assert (
+        ok(c.post(paths(base, result)[1] + "/profile", json={}))["report"]["missing"]
+        == 1
+    )
     assert ok(c.get(paths(base, result)[1] + "/rows"))["rows"] == [["1"], [None]]
 
 
@@ -168,6 +175,11 @@ def test_generation_and_samples(client):
     assert len(samples) == 5
     for key in samples:
         item = ok(c.post(base + "/sample", json={"sample": key}))
+        assert (
+            0
+            <= ok(c.post(paths(base, item)[1] + "/profile", json={}))["report"]["score"]
+            <= 100
+        )
         assert ok(c.get(paths(base, item)[0]))["selected"]["row_count"] > 0
     config = {
         "name": "Generated",
@@ -187,6 +199,9 @@ def test_generation_and_samples(client):
         result = ok(c.post(base + "/generate", json=body))
         detail = ok(c.get(paths(base, result)[0]))
         assert detail["selected"]["row_count"] == 200
+        profile = ok(c.post(paths(base, result)[1] + "/profile", json={}))
+        assert profile["report"]["missing"] > 0
+        assert profile["digest"] == detail["selected"]["sha256"]
         assert sum(col["null_count"] for col in detail["columns"]) > 0
         return detail["selected"]["sha256"]
 
@@ -214,6 +229,48 @@ def test_interrupted_import_preserves_previous_version(client, tmp_path, monkeyp
     assert (
         upload(c, base, b"replacement\n4\n", dataset_id=result["id"]).status_code == 422
     )
+    assert c.post(v1 + "/profile", json={}).status_code == 422
+    assert ok(c.get(v1 + "/profile")) is None
     assert len(ok(c.get(url))["versions"]) == 1
     assert c.get(v1 + "/download?format=original").content == original
     assert not list((tmp_path / "tmp").iterdir())
+
+
+def test_version_profile(client):
+    c = client
+    base = workspace(c)
+    raw = b"group,n\na,1\na,1\na,\na,5\nb,200\n"
+    item = ok(upload(c, base, raw))
+    _url, v = paths(base, item)
+    endpoint = v + "/profile"
+    assert ok(c.get(endpoint)) is None
+    assert c.post(endpoint, json={}, headers={"X-CSRF-Token": "bad"}).status_code == 403
+    before = c.get(v + "/download").content
+    profile = ok(c.post(endpoint, json={}))
+    assert profile["report"]["duplicates"] == 1
+    assert profile == ok(c.get(endpoint))
+    assert c.post(endpoint, json={"target": 2}).status_code == 422
+    assert c.post(endpoint, json={"weights": {"constant": 101}}).status_code == 422
+    assert (
+        c.post(
+            endpoint, json={"weights": dict.fromkeys(profile["report"]["weights"], 0)}
+        ).status_code
+        == 422
+    )
+    revised = ok(c.post(endpoint, json={"target": 0, "weights": {"duplicates": 91}}))
+    assert revised["report"]["checks"][-1]["hits"] == 1
+    assert revised["report"]["weights"]["duplicates"] == 91
+    assert revised["created_at"] == profile["created_at"]
+    second = ok(upload(c, base, b'[{"z":true}]', "new.json", dataset_id=item["id"]))
+    endpoint2 = paths(base, second)[1] + "/profile"
+    assert ok(c.post(endpoint2, json={}))["report"]["width"] == 1
+    assert ok(c.post(endpoint, json={})) == revised
+    assert c.get(v + "/download").content == before
+    assert c.get(v + "/download?format=original").content == raw
+    other = new_project(c, "Other")
+    assert c.post(other + endpoint[len(base) :], json={}).status_code == 404
+    workspace(c, "another@example.com")
+    assert c.get(endpoint).status_code == 404
+    assert c.post(endpoint, json={}).status_code == 404
+    with Session(c.app.state.engine) as db:
+        assert db.scalar(select(func.count()).select_from(DatasetProfile)) == 2
