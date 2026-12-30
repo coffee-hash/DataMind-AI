@@ -17,7 +17,7 @@ The public home at / explains the workflow and opens /dashboard. The shell has a
 |…/datasets/[datasetId]|Inspect schema and history, download, rename, append or delete|
 |…/datasets/[datasetId]/preview|Paginated rows, typed sorting, search, filters, downloads and version selection|
 |…/datasets/[datasetId]/quality|Choose a version and optional classification target. Review the score, ranked recommendations, distributions, missingness and potential outliers. Search statistics and adjust check weights.|
-|…/datasets/[datasetId]/clean|Ordered recipe, before/after preview and commit|
+|…/datasets/[datasetId]/clean|Exploratory and predictive modes, recommendations, step and column editor, undo and redo, before/after comparison, saved project history and downloadable exploratory versions|
 |…/datasets/[datasetId]/explore|Column controls, Plotly charts and equivalent summary table|
 |…/training, …/runs/[runId]|Task, features, split, metric, budget, progress and comparison|
 |…/models/[modelId]/predict, …/explain|Schema-driven form, batch output and attributions|

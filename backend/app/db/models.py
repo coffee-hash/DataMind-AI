@@ -103,3 +103,13 @@ class DatasetProfile(Record):
     )
     digest: Mapped[str] = mapped_column(String(64))
     report: Mapped[dict] = mapped_column(JSON)
+
+
+class Recipe(Record):
+    __tablename__ = "recipes"
+    version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(100))
+    config: Mapped[dict] = mapped_column(JSON)
+    digest: Mapped[str] = mapped_column(String(64))

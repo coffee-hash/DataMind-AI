@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -248,6 +249,12 @@ export function Quality() {
             subtitle={info.data.name + " · Version " + v.number}
           />
         </div>
+        <Link
+          className="text-accent font-medium text-sm mb-7 sm:ml-auto sm:mr-3"
+          href={path + "/clean?version=" + v.id}
+        >
+          Preprocess →
+        </Link>
         <select
           aria-label="Version history"
           value={v.id}

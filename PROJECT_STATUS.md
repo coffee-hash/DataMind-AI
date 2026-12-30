@@ -86,3 +86,21 @@ Choose **Quality** in the Dataset Hub or **Data quality** in Details or Preview.
 ### Limits and decisions
 
 Profiling starts on first view within the existing synchronous Linux worker limits. Only the latest assessment is stored per version. Missingness, type hints, correlation, class balance and unusual values require domain judgment. The score is a configurable review aid. Numeric summaries use binary64. Text labels in the report are shortened to 120 characters. The Phase 5 request moved durable jobs out of this phase. No automatic cleaning, training or later phase was implemented.
+
+## Phase 6 • Preprocessing and feature engineering complete
+
+Open **Dataset Hub → Preview → Preprocess** or follow the link on a quality report. See [local installation and execution](README.md) and the [workspace and API guide](docs/preprocessing.md). The locked backend adds imbalanced-learn and requires scikit-learn 1.9 or newer for custom target-encoding folds. Migration 809711dc096b stores version-bound recipe revisions.
+
+- Automatic recommendations and manual steps support imputation, row and column removal, categorical and target encoders, scaling, outlier handling, mathematical and calendar features, selection, PCA and class balancing.
+- The editor supports column search, parameters, enable/disable, ordering, draft undo/redo, before-and-after previews, and loading saved revisions across compatible project versions. Exploratory publication creates a new downloadable Parquet version. Uploaded and normalized parents stay unchanged.
+- Predictive mode splits before recommending or fitting. It protects target and split keys, cross-fits target encodings and reserves resampling for training. Time splits keep equal timestamps together. Chronological pipelines reject backward fill and random target cross-fitting. The server rejects predictive use of known full-data derivatives.
+
+### Verification
+
+- Pytest passed 75 tests with PostgreSQL. Coverage includes each operation family, unseen labels and categories, group and time boundaries, training-only sampling and weighting, fractional fills on integer inputs, source immutability, CSRF, project isolation, history and cleanup.
+- Vitest passed 8 tests. All 10 Chromium tests passed on the production build including the new mobile and desktop journey through recommendations, step editing, undo/redo, saving, history, cleaned download and predictive preview. Desktop and narrow-screen captures were also checked.
+- Database upgrade, downgrade and re-upgrade passed on a disposable database. Development is at head with no schema drift. Production build, TypeScript, ESLint, Prettier, Ruff, link checks and both Mermaid diagrams passed.
+
+### Limits and decisions
+
+Preprocessing uses the existing bounded synchronous worker. KNN fits up to 10,000 rows. The preview displays eight rows per side. Draft history holds 50 edits. Saved configurations are refitted for each training fold. A class-weight step returns weights for the future training engine. Users must identify external preprocessing, future-derived fields and entity keys. Combined time/group splits and forecasting gaps remain future work. No Phase 7 training or later functionality was implemented.

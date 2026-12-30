@@ -20,7 +20,14 @@ def convert(folder, kind, options):
 
         table = pq.ParquetFile(folder / "data.parquet").read(use_threads=False)
         return analyze(table)
-    if kind == "sample":
+    if kind in {"suggest", "preview", "clean"}:
+        from app.engines.preprocessing.worker import execute
+
+        table = execute(options["path"], kind, options)
+        if kind != "clean":
+            return table
+        options = options["lineage"]
+    elif kind == "sample":
         table = sample(options["sample"])
     elif kind == "synthetic":
         table = synthetic(options)
@@ -104,6 +111,12 @@ def main():
         }
     if data["kind"] == "profile" and "error" in result:
         result = {"error": "Could not profile the stored dataset within local limits."}
+    if data["kind"] in {"suggest", "preview", "clean"} and result.get(
+        "error", ""
+    ).startswith("Cannot parse"):
+        result = {
+            "error": "Check compatible feature types, class counts, remaining nulls and step order."
+        }
     print(json.dumps(result, allow_nan=False))
 
 

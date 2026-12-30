@@ -9,12 +9,13 @@ A local, no-code workspace for tabular data science. The design follows a datase
 - [PostgreSQL data model](docs/database-schema.md)
 - [HTTP and WebSocket contracts](docs/api-design.md)
 - [Data quality, sampling and score rules](docs/profiling.md)
+- [Preprocessing and feature engineering](docs/preprocessing.md)
 - [Training and inference](docs/ml-workflow.md)
 - [Grounded assistant](docs/ai-architecture.md)
 - [Navigation and interaction](docs/ui-design.md)
 - [Delivery and testing](docs/development-roadmap.md)
 
-## Local development • Phase 5
+## Local development • Phase 6
 
 Use Node 24 with npm, Python 3.12 with uv, and a running PostgreSQL 17 server. These are the versions used for validation. No containers or model credentials are required. Run commands from the repository root unless specified. Keep both development servers local.
 
@@ -100,8 +101,12 @@ Alternatively set CHROMIUM_PATH to an installed Chromium executable and skip the
 
 ## Dataset Hub
 
-With PostgreSQL running, follow the setup commands above to sync the new Python dependencies and apply migrations through dbe0c4fd0033. The ingestion subprocess requires Linux resource limits. No separate worker service is needed. Open a project and choose **Open datasets** for upload, the sample library or synthetic generation. Read the [Dataset Hub guide](docs/dataset-hub.md) for file requirements, versioning, the optional licensed import script and resource limits. The deployment is local. Set UPLOAD_LIMIT_MB in backend/.env to reduce the default 100 MiB upload limit. The Playwright suite includes dataset writes and downloads, so use disposable test storage.
+With PostgreSQL running, follow the setup commands above to sync the new Python dependencies and apply migrations through 809711dc096b. The ingestion subprocess requires Linux resource limits. No separate worker service is needed. Open a project and choose **Open datasets** for upload, the sample library or synthetic generation. Read the [Dataset Hub guide](docs/dataset-hub.md) for file requirements, versioning, the optional licensed import script and resource limits. The deployment is local. Set UPLOAD_LIMIT_MB in backend/.env to reduce the default 100 MiB upload limit. The Playwright suite includes dataset writes and downloads, so use disposable test storage.
 
 ## Data quality
 
-From a Phase 4 checkout, update with `(cd backend && uv sync --locked && uv run alembic upgrade head)` and `(cd frontend && npm ci)`. Restart both services as above. Open **Quality** on a Dataset Hub row or **Data quality** in a version's preview. Existing imports work without re-uploading. The first visit computes the report locally. [Profiling and scoring](docs/profiling.md) describes the checks, optional classification target, adjustable weights and sampling limits.
+From an earlier checkout, update with `(cd backend && uv sync --locked && uv run alembic upgrade head)` and `(cd frontend && npm ci)`. Restart both services as above. Open **Quality** on a Dataset Hub row or **Data quality** in a version's preview. Existing imports work without re-uploading. The first visit computes the report locally. [Profiling and scoring](docs/profiling.md) describes the checks, optional classification target, adjustable weights and sampling limits.
+
+## Preprocessing
+
+Upgrade an existing checkout with `(cd backend && uv sync --locked && uv run alembic upgrade head)` and `(cd frontend && npm ci)`. Restart both services as above. Open **Dataset Hub → Preview → Preprocess**. Build a pipeline manually or choose **Auto configure**, preview changes and save a revision. Exploratory cleaning creates downloadable Parquet versions. Predictive mode uses training-only fits and keeps holdout rows out of the comparison. See the [preprocessing guide](docs/preprocessing.md) for all operations, split policies and limits.

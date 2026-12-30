@@ -16,6 +16,7 @@ import {
   List,
   FileClock,
   ChartNoAxesCombined,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Card, Skeleton, Table } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
@@ -467,6 +468,12 @@ function Dataset({ preview }: { preview: boolean }) {
             Original
           </Button>
         )}
+        <Button variant="outline" asChild>
+          <Link href={path + "/clean?version=" + v.id}>
+            <SlidersHorizontal />
+            Preprocess
+          </Link>
+        </Button>
         <Button variant="outline" asChild>
           <Link href={path + "/quality?version=" + v.id}>
             <ChartNoAxesCombined />

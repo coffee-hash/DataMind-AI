@@ -1,5 +1,9 @@
 # Training, evaluation and prediction
 
+## Phase 6 boundary
+
+The [preprocessing engine](preprocessing.md) provides versioned recipes and a fold-specific fit and transform interface. Prediction previews exercise the split and transformation path. Candidate training, final evaluation, split manifests and model persistence below remain planned.
+
 ## Common contract
 
 1. Authorize project and immutable version. Select supervised classification or regression explicitly. Show inferred column types for confirmation. Require distinct features, exclude target, internal IDs, post-outcome fields and user exclusions. Review proxies, duplicate groups, time and missing labels. Fail if insufficient observations or class support. Warn when prior full-data exploration informed feature choices.

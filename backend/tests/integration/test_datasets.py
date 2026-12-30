@@ -274,3 +274,99 @@ def test_version_profile(client):
     assert c.post(endpoint, json={}).status_code == 404
     with Session(c.app.state.engine) as db:
         assert db.scalar(select(func.count()).select_from(DatasetProfile)) == 2
+
+
+def test_preprocessing_history_ownership_and_publication(client):
+    c = client
+    base = workspace(c)
+    raw = b"key,reading,region\n1,1,East\n2,,West\n3,5,East\n"
+    item = ok(upload(c, base, raw))
+    url, v = paths(base, item)
+    root = v + "/preprocessing"
+    before = c.get(v + "/download").content
+    assert (
+        c.post(root + "/inspect", json={}, headers={"X-CSRF-Token": "bad"}).status_code
+        == 403
+    )
+    suggestions = ok(c.post(root + "/inspect?action=suggest", json={}))
+    assert suggestions["steps"][0]["op"] == "median"
+    config = {"steps": suggestions["steps"]}
+    preview = ok(c.post(root + "/inspect", json=config))
+    assert preview["before"]["missing"] == 1 and preview["after"]["missing"] == 0
+    assert ok(c.get(base + "/recipes/history"))["items"] == []
+    saved = ok(c.post(root + "/save", json={"name": "Fill gaps", "config": config}))
+    assert preview == saved["comparison"]
+    rid = saved["recipe"]["id"]
+    history = ok(c.get(base + "/recipes/history"))["items"]
+    assert history[0]["id"] == rid
+    result = ok(c.post(root + "/apply/" + rid))
+    assert result["number"] == 2
+    version = paths(base, result)[1]
+    cleaned = pq.read_table(io.BytesIO(c.get(version + "/download").content))
+    assert cleaned["reading"].to_pylist() == [1, 3, 5]
+    assert ok(c.get(url))["selected"]["options"] == {
+        "parent": item["version_id"],
+        "recipe": rid,
+    }
+    assert (
+        c.get(v + "/download").content == before
+        and c.get(v + "/download?format=original").content == raw
+    )
+    assert c.post(version + "/preprocessing/apply/" + rid).status_code == 404
+    assert (
+        c.post(
+            version + "/preprocessing/inspect",
+            json={"mode": "predict", "target": "key"},
+        ).status_code
+        == 422
+    )
+    assert (
+        c.post(root + "/inspect", json={"steps": [{"op": "exec"}]}).status_code == 422
+    )
+    assert (
+        c.post(
+            root + "/save",
+            json={
+                "name": "Bad",
+                "config": {"steps": [{"op": "mean", "columns": ["invalid"]}]},
+            },
+        ).status_code
+        == 422
+    )
+    sibling = new_project(c, "Neighbor")
+    assert ok(c.get(sibling + "/recipes/history"))["items"] == []
+    assert (
+        c.post(sibling + root[len(base) :] + "/inspect", json=config).status_code == 404
+    )
+    workspace(c, "stranger@example.com")
+    assert c.get(base + "/recipes/history").status_code == 404
+    assert c.post(root + "/inspect", json=config).status_code == 404
+    assert c.post(root + "/apply/" + rid).status_code == 404
+
+
+def test_predictive_save_and_cascade(client):
+    c = client
+    base = workspace(c)
+    content = "x,category,label\n" + "\n".join(
+        f"{i},group{i % 4},{i % 2}" for i in range(80)
+    )
+    url, v = paths(base, ok(upload(c, base, content.encode())))
+    root = v + "/preprocessing"
+    config = {
+        "mode": "predict",
+        "target": "label",
+        "steps": [
+            {"op": "target_encode"},
+            {"op": "standard"},
+            {"op": "label"},
+            {"op": "smote"},
+        ],
+    }
+    result = ok(c.post(root + "/save", json={"name": "Train", "config": config}))
+    stats = result["comparison"]
+    assert stats["sizes"] == [48, 16, 16]
+    assert stats["before"]["rows"] == 48
+    assert stats["labels"] == ["0", "1"]
+    assert c.post(root + "/apply/" + result["recipe"]["id"]).status_code == 422
+    assert c.delete(url).status_code == 204
+    assert not ok(c.get(base + "/recipes/history"))["items"]

@@ -152,3 +152,81 @@ test("version quality, sampled labels, distributions and persistent weights", as
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
+
+test("cleaning, revision history, downloads and training-only preprocessing", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(150000);
+  await openHub(page, baseURL!);
+  await page.getByRole("link", { name: /Upload dataset/ }).click();
+  const raw =
+    "reading,area,outcome\n" +
+    Array.from({ length: 60 }, (_, i) =>
+      [i === 2 ? "" : i, i % 3 ? "East" : "West", i % 2].join(","),
+    ).join("\n");
+  await page.getByLabel("Choose dataset file").setInputFiles({
+    name: "readings.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(raw),
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Import dataset").click();
+  await page.getByRole("link", { name: "Preprocess", exact: true }).click();
+  await button("Auto configure").click();
+  const median = page.getByRole("checkbox", { name: "Median imputation" });
+  await expect(median).toBeChecked();
+  await median.uncheck();
+  await expect(button("Preview changes")).toBeDisabled();
+  await button("Undo").click();
+  await expect(median).toBeChecked();
+  await button("Redo").click();
+  await expect(median).not.toBeChecked();
+  await median.check();
+  await page
+    .getByLabel("Transformation", { exact: true })
+    .selectOption("standard");
+  await button("Add step").click();
+  await page.getByText("All compatible columns", { exact: true }).click();
+  await page.getByRole("checkbox", { name: "reading", exact: true }).check();
+  await button("Preview changes").click();
+  await expect(page.getByText(/60 rows · 3 columns · 0 missing/)).toBeVisible({
+    timeout: 30000,
+  });
+  await page.getByLabel("Pipeline name").fill("Station prep");
+  await button("Save pipeline").click();
+  await expect(button("Create cleaned version")).toBeEnabled({
+    timeout: 30000,
+  });
+  await button("Create cleaned version").click();
+  await expect(button("Download cleaned data")).toBeVisible({ timeout: 30000 });
+  const dl = page.waitForEvent("download");
+  await button("Download cleaned data").click();
+  expect(
+    (await readFile(await (await dl).path())).subarray(0, 4).toString(),
+  ).toEqual("PAR1");
+  await page.reload();
+  await button("Load").click();
+  await expect(median).toBeChecked();
+  await page.setViewportSize({ width: 390, height: 860 });
+  await button("Predictive pipeline").click();
+  await page.getByLabel("Target column").selectOption("outcome");
+  await button("Auto configure").click();
+  await expect(
+    page.getByRole("checkbox", { name: "One-hot encoding" }),
+  ).toBeVisible({ timeout: 30000 });
+  await button("Preview changes").click();
+  await expect(
+    page.getByText(/Training 36 · Validation 12 · Test 12/),
+  ).toBeVisible({ timeout: 30000 });
+  await expect(button("Create cleaned version")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.getByLabel("Source version").selectOption({ index: 0 });
+  await button("Predictive pipeline").click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Choose an original version" }),
+  ).toBeVisible();
+});

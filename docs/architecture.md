@@ -32,7 +32,7 @@ flowchart LR
 
 ## Storage and ingestion
 
-Imports and [version profiles](profiling.md) use synchronous requests with a shared limit of two local subprocesses. The profiling module checks scope, releases its connection during analysis and locks the project to publish results. The tabular engine reads normalized Parquet. Changing weights or target reuses stored summaries. The durable job architecture below is planned. See [Dataset Hub](dataset-hub.md) for limits and formats.
+Imports and [version profiles](profiling.md) use synchronous requests with a shared limit of two local subprocesses. The profiling module checks scope, releases its connection during analysis and locks the project to publish results. The tabular engine reads normalized Parquet. Changing weights or target reuses stored summaries. The [preprocessing module](preprocessing.md) uses the same worker pool. Exploratory publication uses ingestion staging and a project lock. Predictive execution splits the original input before planning or fitting and stores only the recipe. The durable job architecture below is planned. See [Dataset Hub](dataset-hub.md) for limits and formats.
 
 1. Require a live session and session-bound CSRF token for ingestion. Resolve project ownership and any existing dataset first. Stream uploads to a private temporary directory under STORAGE_ROOT/tmp. Validate size while streaming. Discard the staging directory on validation failure or after a sheet/table listing.
 2. Launch the format reader or generator with limited resources and a restricted environment. Validate shape, unique headers, scalar types and decoded size. Write compressed Parquet with PyArrow. Return only bounded schema and source metadata to the API.

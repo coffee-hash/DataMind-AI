@@ -26,6 +26,7 @@ A host administrator can access disk and database contents. Isolation is enforce
 |F03|Ingestion|Validate uploads, import samples or generate data. Preview inferred types, nulls and paginated rows. Sort, filter, search, rename, version, download and delete. Failed import publishes no partial version.|
 |F03a|Quality|Generate and save version-specific dataset and column statistics. Explain each configurable deduction and skipped check. Label sample sizes, prioritize suggestions and leave source files unchanged.|
 |F04|Cleaning|Preview and commit casts, renames, deduplication, missing-value policies and filters. Original and recipe remain accessible.|
+|F04a|Preprocessing|Edit or automatically propose version-specific pipelines, compare outputs, save revisions, undo and redo changes and download exploratory derivatives. Protect targets, fit learned operations only on training partitions and isolate resampling.|
 |F05|Exploration|Select columns for distributions, correlations, grouped summaries and missingness. Label sampled charts and reject incompatible types.|
 |F06|Training|Select version, target, features, task, split and budget. Compare validation metrics for classical and neural candidates.|
 |F07|Inference|Run single-row or batch predictions with saved preprocessing. Explain a row and global behavior with method and limitations.|
