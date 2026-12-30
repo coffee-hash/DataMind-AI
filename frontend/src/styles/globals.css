@@ -1,0 +1,65 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+:root {
+  --background: #fff;
+  --foreground: #101934;
+  --subtle: #54627c;
+  --muted: #f4f7fd;
+  --card: white;
+  --border: #dfe5f0;
+  --accent: #2856f6;
+  --danger: #ba2643;
+}
+.dark {
+  --background: #0b1020;
+  --foreground: #edf1ff;
+  --subtle: #a5b2cd;
+  --muted: #1b2541;
+  --card: #111a30;
+  --border: #283550;
+  --accent: #90abff;
+  --danger: #ff98a5;
+}
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-subtle: var(--subtle);
+  --color-muted: var(--muted);
+  --color-card: var(--card);
+  --color-border: var(--border);
+  --color-primary: #2e5bfa;
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+}
+* {
+  border-color: var(--border);
+}
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "Inter Variable", Arial, sans-serif;
+  letter-spacing: -0.018em;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+.wrap {
+  width: min(1180px, 88%);
+  margin-inline: auto;
+}
+.hero {
+  background:
+    radial-gradient(ellipse 49% 83% at 79% 52%, #669bff26, transparent),
+    linear-gradient(110deg, var(--background) 19%, #789aff0f);
+}
+.dots {
+  background-image: radial-gradient(#6285ed47 0.85px, transparent 1px);
+  background-size: 19px 19px;
+  mask-image: linear-gradient(90deg, transparent 32%, black 78%, transparent);
+}
