@@ -1,6 +1,6 @@
 # Delivery plan
 
-Deliver in order. Each phase ends with a runnable check where applicable, updated setup and status notes, known gaps and a stop for review. IDs refer to [requirements](requirements.md).
+Deliver in order. Each phase ends with a runnable check where applicable, updated setup and status notes, known gaps and a stop for review. At each phase boundary, commit the verified changes, push the project history to `coffee-hash/DataMind-AI` on `main`, and verify the remote commit. If GitHub denies the push, report the blocker and preserve the local commits. IDs refer to [requirements](requirements.md).
 
 |Phase|Scope|Exit evidence|
 |---|---|---|

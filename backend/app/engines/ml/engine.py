@@ -10,6 +10,7 @@ from sklearn import linear_model as linear
 from sklearn import model_selection as ms
 from sklearn.mixture import GaussianMixture
 from sklearn.naive_bayes import GaussianNB
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder
 from sklearn.utils.validation import has_fit_parameter
 from xgboost import XGBClassifier, XGBRegressor
@@ -216,11 +217,23 @@ def fit(name, train, p, recipe):
         train = train.copy()
         encoder = LabelEncoder()
         train[p.target] = encoder.fit_transform(train[p.target].to_numpy())
+    model = estimator(name, p)
+    if isinstance(model, (dummy.DummyClassifier, dummy.DummyRegressor)):
+        # A reference model must see the original fold distribution, even
+        # when candidate recipes resample or weight the training labels.
+        inputs = train[p.features]
+        pipeline = Pipeline([("identity", "passthrough")]).fit(inputs)
+        model.fit(inputs, train[p.target].to_numpy())
+        return {
+            "pipeline": pipeline,
+            "inputs": p.features,
+            "encoder": encoder,
+            "model": model,
+        }
     prepared = prepare(train, p, recipe)
     X = prepared.X.to_numpy(dtype=float)
     if not np.isfinite(X).all():
         raise Invalid("Preprocessing must produce complete numeric features.")
-    model = estimator(name, p)
     bundle = {
         "pipeline": prepared.pipeline,
         "inputs": prepared.inputs,
@@ -245,7 +258,11 @@ def evaluate(name, bundle, held, p):
     if p.task == "forecast":
         pred = forecast(name, bundle, len(held))
     else:
-        X = bundle["pipeline"].transform(held[bundle["inputs"]]).to_numpy(dtype=float)
+        X = bundle["pipeline"].transform(held[bundle["inputs"]])
+        if not isinstance(
+            bundle["model"], (dummy.DummyClassifier, dummy.DummyRegressor)
+        ):
+            X = X.to_numpy(dtype=float)
         pred = bundle.get("assigner", bundle["model"]).predict(X)
         if p.task == "clustering":
             valid = pred != -1

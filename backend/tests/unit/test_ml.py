@@ -83,3 +83,59 @@ def test_unseen_missing_value_uses_training_median():
     assert bundle["pipeline"].transform(pd.DataFrame({"a": [np.nan]})).iloc[
         0, 0
     ] == pytest.approx(0)
+
+
+@pytest.mark.parametrize(
+    "balance", ["oversample", "undersample", "class_weight", "smote"]
+)
+def test_majority_uses_original_training_labels(balance):
+    from app.engines.ml.engine import evaluate, fit
+    from app.engines.preprocessing.schema import Config, Step
+
+    plan = Plan(
+        task="binary",
+        features=["x"],
+        target="y",
+        algorithms=["Decision tree"],
+        metric="accuracy",
+    )
+    train = pd.DataFrame({"x": np.arange(80), "y": ["a"] * 10 + ["z"] * 70})
+    recipe = Config(
+        mode="predict", target="y", steps=[Step(op="standard"), Step(op=balance)]
+    ).model_dump()
+    bundle = fit("Majority baseline", train, plan, recipe)
+    np.testing.assert_allclose(bundle["model"].class_prior_, [0.125, 0.875])
+    held = pd.DataFrame({"x": [82, 83, 84, 85], "y": ["z", "z", "a", "z"]})
+    assert evaluate("Majority baseline", bundle, held, plan) == 0.75
+
+
+def test_holdout_does_not_influence_selection_or_fitted_artifacts(tmp_path):
+    import joblib
+
+    from app.engines.ml.engine import evaluate
+
+    plan = Plan(
+        task="regression",
+        target="y",
+        features=["x"],
+        algorithms=["Ridge", "Decision tree"],
+        metric="MAE",
+    )
+    df = pd.DataFrame({"x": np.arange(100), "y": np.arange(100) * 3.0})
+    _, test, _ = partitions(df, plan, {})
+    runs = []
+    for change in [0, 10000]:
+        df.loc[test, "y"] += change
+        events = []
+        run(df, plan, {}, tmp_path, events.append)
+        winner = events[-1]["winner"]
+        scores = {e["algorithm"]: e["validation"] for e in events if "validation" in e}
+        artifact = next(e["artifact"] for e in events if e.get("algorithm") == winner)
+        bundle = joblib.load(tmp_path / artifact)
+        np.testing.assert_array_equal(bundle["test"], test)
+        assert evaluate(winner, bundle, df.iloc[test], plan) == pytest.approx(
+            events[-1]["test"]
+        )
+        runs.append((winner, scores, events[-1]["test"]))
+    assert runs[0][:2] == runs[1][:2]
+    assert runs[1][2] > runs[0][2] + 9000

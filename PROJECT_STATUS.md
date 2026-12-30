@@ -140,3 +140,9 @@ Migration 78fefa3f8887 adds experiments, training_jobs, trained_models and model
 ### Limits and decisions
 
 Use one local API process with one training slot. Interrupted jobs do not resume. Models use fixed hyperparameters. Univariate forecasting assumes regular spacing. DBSCAN and agglomerative clustering use a nearest-neighbor assignment proxy for unseen rows. Test isolation is per run. Reusing a test set to choose between runs can bias results. The updated roadmap places neural training after Phase 8. No subsequent phase was implemented.
+
+### Phase 8 follow-up • Baseline correctness
+
+Majority and mean references now fit the original training-fold targets independently of candidate preprocessing. Class weighting, SMOTE, oversampling and undersampling can no longer change the reference class. A holdout perturbation test verifies identical validation scores and winner selection after changing only the final labels. The test reloads each winning artifact and reproduces the recorded test score.
+
+The focused rerun passed 13 backend tests, 10 Vitest tests and the Chromium AutoML journey with WebSocket progress and persistence after refresh. Ruff and Alembic checks passed. ARIMA produced three upstream deprecation warnings.
