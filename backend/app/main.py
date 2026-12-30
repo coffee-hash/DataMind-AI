@@ -11,6 +11,7 @@ from app.modules.auth.routes import router as auth_router
 from app.modules.auth.security import Limiter, decode
 from app.modules.cleaning.routes import router as cleaning_router
 from app.modules.datasets.routes import router as dataset_router
+from app.modules.exploration.routes import router as exploration_router
 from app.modules.profiling.routes import router as profile_router
 from app.modules.projects.routes import router as projects_router
 from app.storage.layout import prepare_storage
@@ -57,4 +58,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dataset_router, prefix="/api/v1")
     app.include_router(profile_router, prefix="/api/v1")
     app.include_router(cleaning_router, prefix="/api/v1")
+    app.include_router(exploration_router, prefix="/api/v1")
     return app

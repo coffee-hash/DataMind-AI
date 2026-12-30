@@ -113,3 +113,13 @@ class Recipe(Record):
     name: Mapped[str] = mapped_column(String(100))
     config: Mapped[dict] = mapped_column(JSON)
     digest: Mapped[str] = mapped_column(String(64))
+
+
+class Visualization(Record):
+    __tablename__ = "visualizations"
+    __table_args__ = (Index("ix_visualizations_order", "version_id", "position"),)
+    version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="CASCADE")
+    )
+    position: Mapped[int]
+    config: Mapped[dict] = mapped_column(JSON)

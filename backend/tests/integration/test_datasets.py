@@ -370,3 +370,52 @@ def test_predictive_save_and_cascade(client):
     assert c.post(root + "/apply/" + result["recipe"]["id"]).status_code == 422
     assert c.delete(url).status_code == 204
     assert not ok(c.get(base + "/recipes/history"))["items"]
+
+
+def test_exploration_board(client):
+    c = client
+    base = workspace(c)
+    item = ok(upload(c, base, b"a,b,group\n1,4,A\n2,8,A\n3,9,B\n4,12,B\n5,20,B\n"))
+    _url, v = paths(base, item)
+    path = v + "/explore"
+    original = c.get(v + "/download").content
+    assert ok(c.post(path, json={}))["automatic"]
+    assert c.post(path, json={}, headers={"X-CSRF-Token": "bad"}).status_code == 403
+    chart = {
+        "kind": "bar",
+        "x": "group",
+        "y": "a",
+        "aggregation": "mean",
+        "title": "Averages",
+    }
+    scope = {"filters": [{"column": "group", "op": "equals", "value": "B"}]}
+    result = ok(c.post(path + "/preview", json={**scope, "chart": chart}))
+    assert result["series"][0]["y"] == [4]
+    assert (
+        ok(c.post(path + "/test", json={"method": "welch", "x": "a", "y": "group"}))[
+            "n"
+        ]
+        == 5
+    )
+    ids = []
+    for config in (chart, {"kind": "scatter", "x": "a", "y": "b"}):
+        response = c.post(path + "/charts", json=config)
+        assert response.status_code == 201, response.text
+        ids.append(response.json()["id"])
+    assert c.patch(path + "/order", json={"ids": [ids[0]] * 2}).status_code == 409
+    assert ok(c.patch(path + "/order", json={"ids": ids[::-1]}))
+    board = ok(c.post(path, json=scope))
+    assert [c["id"] for c in board["saved"]] == ids[::-1] and board["rows"] == 3
+    assert c.post(path + "/charts", json={**chart, "x": "unknown"}).status_code == 422
+    assert c.post(path + "/charts", json={**chart, "script": "x"}).status_code == 422
+    new = ok(upload(c, base, b"n\n2\n", dataset_id=item["id"]))
+    other = paths(base, new)[1] + "/explore"
+    assert not ok(c.post(other, json={}))["saved"]
+    assert c.delete(other + "/charts/" + ids[0]).status_code == 404
+    assert c.delete(path + "/charts/" + ids[0]).status_code == 204
+    assert c.get(v + "/download").content == original
+    sibling = new_project(c, "Sibling")
+    assert c.post(sibling + path[len(base) :], json={}).status_code == 404
+    workspace(c, "explorer@example.com")
+    assert c.post(path, json={}).status_code == 404
+    assert c.delete(path + "/charts/" + ids[1]).status_code == 404

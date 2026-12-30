@@ -104,3 +104,23 @@ Open **Dataset Hub → Preview → Preprocess** or follow the link on a quality 
 ### Limits and decisions
 
 Preprocessing uses the existing bounded synchronous worker. KNN fits up to 10,000 rows. The preview displays eight rows per side. Draft history holds 50 edits. Saved configurations are refitted for each training fold. A class-weight step returns weights for the future training engine. Users must identify external preprocessing, future-derived fields and entity keys. Combined time/group splits and forecasting gaps remain future work. No Phase 7 training or later functionality was implemented.
+
+## Phase 7 • Automated EDA and visualization complete
+
+Open **Dataset Hub → Explore** or use **Explore** from the selected version’s preview. Follow the [setup commands](README.md) and [exploration guide](docs/exploration.md). Migration 8081e152a587 adds visualizations with a cascading version foreign key and an order index. SciPy is a direct dependency and Plotly's full distribution loads on demand.
+
+- Automatic recommendations use column types, observed cardinality, missingness and available pairs. Highlights come from computed statistics. Tables include counts, frequencies, time ranges and numeric quantiles.
+- The builder supports histogram, bar, line, scatter, box, violin, pie, correlation heatmap, pair, area, bubble and missing matrix views. Users can configure compatible axes, grouping, aggregation, time interval, filters, title and dimensions. Each chart has a table alternative and PNG export.
+- Global filters recompute the dashboard, statistics and tests. Saved charts keep their own filters for the selected version. Users can reorder, customize and delete saved cards.
+- Welch’s t, Pearson chi-square, one-way ANOVA, Shapiro–Wilk and D’Agostino–Pearson tests report usable counts, assumptions, limitations and applicable effect sizes. Correlation views support Pearson and Spearman, with paired sample counts.
+
+### Verification
+
+- Pytest passed 96 tests with PostgreSQL. Tests covered chart computation, quantiles, aggregates, typed filters, known test results, sparse or missing values, sampling, serialization, CSRF and cross-user, project and version access.
+- Vitest passed 10 tests. All 11 Playwright tests passed on a production build. A separate Chromium check rendered every chart type and checked mobile width. The EDA journey verified a PNG download, dashboard order across reload, deletion, global filters and filtered testing. A first attempt matched both filter help text and the control. The test now selects the control specifically.
+- A local 250,000 × 20 fixture returned about 32 KB of serialized automatic dashboard data in 3.2 seconds. The scatter and correlation views reported their respective 1,200 and 10,000 row samples. This was one local measurement.
+- Migration upgrade, downgrade and re-upgrade passed on an isolated database. Development is at head with no drift. Production build, TypeScript, ESLint, Prettier, Ruff, Markdown links, JSON examples and both Mermaid diagrams passed.
+
+### Limits and decisions
+
+The synchronous worker retains its local CPU and memory limits. A version supports up to 12 saved cards and color grouping supports up to 12 levels. Chart sampling and aggregation caps are explained in the studio guide. Statistical tests are exploratory, with unadjusted p-values. Global filters are temporary. Permanent chart filters belong to the saved specification. The Phase 7 brief prioritized EDA. Training and later phases remain unimplemented.

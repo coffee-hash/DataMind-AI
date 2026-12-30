@@ -10,14 +10,14 @@ Deliver in order. Each phase ends with a runnable check where applicable, update
 |4|Dataset Hub, source ingestion and versioned Parquet (F03)|Round trips, quotas, malformed input, cleanup and isolation|
 |5|Automated data profiling and quality analysis (F03a)|All import paths, reference statistics, sampling labels, configurable scores and version isolation|
 |6|Preprocessing and feature engineering (F04a)|Immutable cleanup, recipe replay, target protection, chronological and grouped splits, training-only transformations and sampling|
-|7|Classical training and tuning (F06)|Fold isolation, baseline, budget stop and reproducibility|
+|7|Automated EDA and interactive visualization (F05)|Reference statistics, bounded plots, hypothesis tests, dashboard persistence, isolation and PNG export|
 |8|PyTorch training (F06)|Tiny CPU fits, checkpoint reload, cancellation and parity|
 |9|Prediction and explanation (F07)|Reload parity, incompatible schema and attribution checks|
 |10|Grounded assistant (F08)|Citation checks, prompt injection, abstention and offline behavior|
 |11|Reports (F09)|Self-contained safe export and reproducible provenance|
 |12|Hardening (N01–06)|Accessibility, recovery, load and complete user journey|
 
-The Phase 5 brief prioritizes [data quality](profiling.md). Durable job execution (F10) remains a prerequisite for long-running work. Schedule it before operations that need cancellation or recovery and verify lease recovery, concurrent claims, WebSocket authorization and polling. Phases 5 and 6 use the bounded synchronous import worker. The Phase 6 brief covers preprocessing. Remaining general-purpose table editing (F04) and broader interactive exploration (F05) are still planned.
+The Phase 5 brief prioritizes [data quality](profiling.md). Durable job execution (F10) remains a prerequisite for long-running work. Schedule it before operations that need cancellation or recovery and verify lease recovery, concurrent claims, WebSocket authorization and polling. Phases 5–7 use the bounded synchronous import worker. The Phase 7 brief prioritizes the [exploration studio](exploration.md). General-purpose table editing (F04) and classical model training and tuning (F06) remain planned. Schedule classical training before neural training, with fold isolation, baseline, budget and reproducibility checks.
 
 ## Test strategy
 

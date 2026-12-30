@@ -17,6 +17,7 @@ import {
   FileClock,
   ChartNoAxesCombined,
   SlidersHorizontal,
+  ChartColumn,
 } from "lucide-react";
 import { Card, Skeleton, Table } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
@@ -468,6 +469,12 @@ function Dataset({ preview }: { preview: boolean }) {
             Original
           </Button>
         )}
+        <Button variant="outline" asChild>
+          <Link href={path + "/explore?version=" + v.id}>
+            <ChartColumn />
+            Explore
+          </Link>
+        </Button>
         <Button variant="outline" asChild>
           <Link href={path + "/clean?version=" + v.id}>
             <SlidersHorizontal />

@@ -1,6 +1,6 @@
 # API contract
 
-All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Phase 6 includes health, identity, sessions, projects, datasets, version profiles and preprocessing. Job contracts are planned. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
+All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Phase 7 includes health, identity, sessions, projects, datasets, version profiles, preprocessing and exploration. Job contracts are planned. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
 
 |Method and path|Input|Success body|
 |---|---|---|
@@ -42,6 +42,12 @@ Below, P means /projects/{project_id}. Require the session cookie and X-CSRF-Tok
 |POST P/datasets/{id}/versions/{vid}/preprocessing/inspect|config with optional action=suggest query|comparison or recommendations|
 |POST P/datasets/{id}/versions/{vid}/preprocessing/save|name, config|recipe, comparison|
 |POST P/datasets/{id}/versions/{vid}/preprocessing/apply/{recipe_id}|none|Saved cleaned version|
+|POST P/datasets/{id}/versions/{vid}/explore|filters|rows, stats, insights, automatic, saved|
+|POST P/datasets/{id}/versions/{vid}/explore/preview|chart, filters|rendered series, config, row count and notes|
+|POST P/datasets/{id}/versions/{vid}/explore/test|method, x, optional y, filters|statistic, p, n, exclusions, groups, effect and caveats|
+|POST P/datasets/{id}/versions/{vid}/explore/charts|chart specification|201 id|
+|PATCH P/datasets/{id}/versions/{vid}/explore/order|ids|ids|
+|DELETE P/datasets/{id}/versions/{vid}/explore/charts/{chart_id}|none|204|
 |POST P/analyses|version_id, kind, columns, options|Job|
 |POST P/runs|training request below|Job|
 |POST P/runs/{id}/finalize|candidate_id|Job producing model|
@@ -59,7 +65,7 @@ Below, P means /projects/{project_id}. Require the session cookie and X-CSRF-Tok
 
 Planned read collections are jobs, analyses, runs, models, predictions, explanations, indexes, threads and reports. Return dictionary fields from the schema excluding storage keys, lease, internal input, collection names and secrets. Add bounded inline prediction values, explanation summaries or report preview as appropriate. For future asynchronous purge only, allow the initiating owner to read progress during deletion. A 404 after deletion requires a project list refresh.
 
-Dataset endpoints return synchronously. Saved is {id, version_id, number}. To append, supply dataset_id from the same project. For Excel or SQLite, first omit selection, then repeat the upload with the exact selected name. A version includes id, number, created_at, source, filename, options, row_count, column_count, original_bytes, parquet_bytes and sha256. Generated and library versions have no original file. Row queries accept a zero-based offset and column indices for sort and column. Limit defaults to 25 and cannot exceed 100. Use op contains, equals, gt, lt or missing. See [limits and source conventions](dataset-hub.md). See [preprocessing](preprocessing.md) for the recipe vocabulary and request examples. Analysis, model, assistant and job contracts below the dataset routes are planned.
+Dataset endpoints return synchronously. Saved is {id, version_id, number}. To append, supply dataset_id from the same project. For Excel or SQLite, first omit selection, then repeat the upload with the exact selected name. A version includes id, number, created_at, source, filename, options, row_count, column_count, original_bytes, parquet_bytes and sha256. Generated and library versions have no original file. Row queries accept a zero-based offset and column indices for sort and column. Limit defaults to 25 and cannot exceed 100. Use op contains, equals, gt, lt or missing. See [limits and source conventions](dataset-hub.md). See [preprocessing](preprocessing.md) for the recipe vocabulary and request examples. See [exploration](exploration.md) for chart specifications and statistical conventions. Asynchronous analysis, model, assistant and job contracts below the dataset routes are planned.
 
 Example training body with illustrative user-selected fields:
 

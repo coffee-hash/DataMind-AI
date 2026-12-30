@@ -13,7 +13,7 @@ export function Histogram({ bins }: { bins: Bins }) {
     let cancelled = false;
     let clean: (() => void) | undefined;
     async function plot() {
-      const plotly = await import("plotly.js-basic-dist-min");
+      const plotly = await import("plotly.js-dist-min");
       if (cancelled) return;
       const color = (key: string) =>
         getComputedStyle(el)

@@ -18,7 +18,7 @@ The public home at / explains the workflow and opens /dashboard. The shell has a
 |…/datasets/[datasetId]/preview|Paginated rows, typed sorting, search, filters, downloads and version selection|
 |…/datasets/[datasetId]/quality|Choose a version and optional classification target. Review the score, ranked recommendations, distributions, missingness and potential outliers. Search statistics and adjust check weights.|
 |…/datasets/[datasetId]/clean|Exploratory and predictive modes, recommendations, step and column editor, undo and redo, before/after comparison, saved project history and downloadable exploratory versions|
-|…/datasets/[datasetId]/explore|Column controls, Plotly charts and equivalent summary table|
+|…/datasets/[datasetId]/explore|Switch datasets and versions. Explore automatic highlights, the chart builder, a saved dashboard, descriptive statistics and hypothesis tests. Global filters apply across views. See the [studio guide](exploration.md).|
 |…/training, …/runs/[runId]|Task, features, split, metric, budget, progress and comparison|
 |…/models/[modelId]/predict, …/explain|Schema-driven form, batch output and attributions|
 |…/assistant|Version-pinned thread with expandable sources|

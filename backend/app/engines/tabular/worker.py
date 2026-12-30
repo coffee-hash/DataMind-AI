@@ -15,6 +15,10 @@ def convert(folder, kind, options):
     import pyarrow.parquet as pq
 
     pa.set_cpu_count(1)
+    if kind == "eda":
+        from app.engines.eda.worker import execute as explore
+
+        return explore(folder / "data.parquet", options)
     if kind == "profile":
         from app.engines.tabular.profiling import analyze
 
@@ -109,6 +113,8 @@ def main():
         result = {
             "error": "Cannot parse this source. Check the format, headers and consistent column types."
         }
+    if data["kind"] == "eda" and result.get("error", "").startswith("Cannot parse"):
+        result = {"error": "Check the selected data types, filters and sample sizes."}
     if data["kind"] == "profile" and "error" in result:
         result = {"error": "Could not profile the stored dataset within local limits."}
     if data["kind"] in {"suggest", "preview", "clean"} and result.get(

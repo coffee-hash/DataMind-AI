@@ -230,3 +230,79 @@ test("cleaning, revision history, downloads and training-only preprocessing", as
     page.getByRole("alert").filter({ hasText: "Choose an original version" }),
   ).toBeVisible();
 });
+
+test("EDA recommendations, filtered tests, builder and version dashboard", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(160000);
+  await openHub(page, baseURL!);
+  await page.getByRole("link", { name: /Upload dataset/ }).click();
+  const raw =
+    "revenue,orders,region,day\n" +
+    Array.from({ length: 40 }, (_, i) =>
+      [
+        i * 3,
+        i + 1,
+        i % 2 ? "East" : "West",
+        "2024-01-" + String((i % 20) + 1).padStart(2, "0"),
+      ].join(","),
+    ).join("\n");
+  await page.getByLabel("Choose dataset file").setInputFiles({
+    name: "measurements.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(raw),
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Import dataset").click();
+  await page.getByRole("link", { name: "Explore", exact: true }).click();
+  await expect(page.getByText(/has a median of 58.5/)).toBeVisible();
+  await expect(
+    page.locator(".js-plotly-plot .heatmaplayer").first(),
+  ).toBeAttached();
+  await button("Save Distribution of revenue").click();
+  await expect(button("Delete card 1")).toBeVisible();
+  await button("New chart").click();
+  await page.getByLabel("Chart type").selectOption("bar");
+  await page.getByLabel("Chart title").fill("Regional sales");
+  await page.getByLabel("X-axis").selectOption("region");
+  await page.getByLabel("Aggregation", { exact: true }).selectOption("sum");
+  await page.getByLabel("Y-axis").selectOption("revenue");
+  await button("Preview chart").click();
+  await expect(page.locator(".js-plotly-plot .barlayer")).toBeVisible();
+  const file = page.waitForEvent("download");
+  await button("PNG").click();
+  expect(
+    (await readFile(await (await file).path())).subarray(1, 4).toString(),
+  ).toBe("PNG");
+  await button("Save chart").click();
+  await button("Move card 2 up").click();
+  await expect(page.locator("h3").first()).toHaveText("Regional sales");
+  await page.reload();
+  await button("Saved dashboard").click();
+  await expect(page.locator("h3").first()).toHaveText("Regional sales");
+  page.once("dialog", (dialog) => dialog.accept());
+  await button("Delete card 1").click();
+  await expect(button("Delete card 2")).toHaveCount(0);
+  await page.getByText(/^Global filters ·/).click();
+  await button("Add filter").click();
+  await page.getByLabel("Condition", { exact: true }).selectOption("gt");
+  await page.getByLabel("Filter value").fill("57");
+  await button("Apply filters").click();
+  await expect(page.getByText("20 of 40 rows")).toBeVisible();
+  await button("Statistics").click();
+  await expect(
+    page.getByRole("table", { name: "Column summaries" }),
+  ).toContainText("88.5");
+  await button("Hypothesis tests").click();
+  await page.getByLabel("Group column").selectOption("region");
+  await button("Run test").click();
+  await expect(page.getByText("Welch t · two-sided")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 850 });
+  await button("Automatic EDA").click();
+  await expect(page.locator(".js-plotly-plot .barlayer").first()).toBeVisible();
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});
