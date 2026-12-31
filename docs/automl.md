@@ -23,4 +23,4 @@ Run one API process against a dedicated database and storage root. A single loca
 
 PostgreSQL stores the experiment version, digest, settings, state, progress, durations, artifact names and metrics. The private version directory holds a UUID subdirectory per job. Joblib files contain the fitted estimator, configuration, recipe, split positions and applicable pipeline, input order, encoder, cluster assigner or forecast history. Keep these files private and trusted. Never load user-provided Joblib files. Dataset deletion cascades to experiment records and removes the containing dataset directory. Use the locked Python environment on Linux x86-64 with the CPU XGBoost package.
 
-See the [API contract](api-design.md) for live updates. For subsequent optimization and final model choice, see [Phase 9 evaluation](evaluation.md). Neural models and prediction serving remain outside this phase.
+See the [API contract](api-design.md) for live updates. For subsequent optimization and final model choice, see [Phase 9 evaluation](evaluation.md). For neural comparisons, open [Deep Learning Studio](deep-learning.md).

@@ -12,13 +12,14 @@ A local, no-code workspace for tabular data science. The design follows a datase
 - [Preprocessing and feature engineering](docs/preprocessing.md)
 - [Exploration studio and statistical tests](docs/exploration.md)
 - [AutoML Studio](docs/automl.md)
+- [Deep Learning Studio](docs/deep-learning.md)
 - [Model evaluation and optimization](docs/evaluation.md)
 - [Training and inference](docs/ml-workflow.md)
 - [Grounded assistant](docs/ai-architecture.md)
 - [Navigation and interaction](docs/ui-design.md)
 - [Delivery and testing](docs/development-roadmap.md)
 
-## Local development • Phase 9
+## Local development • Phase 10
 
 Use Node 24 with npm, Python 3.12 with uv, and a running PostgreSQL 17 server. These are the versions used for validation. No containers or model credentials are required. Run commands from the repository root unless specified. Keep both development servers local.
 
@@ -136,3 +137,16 @@ For an existing installation, update dependencies and apply the new migration. U
 ```
 
 Open a completed run in **AutoML Studio → Evaluate & optimize**. Select optional tuning candidates, run the evaluation and rank the results by a validation metric. Compare two models and save the final selection. The [evaluation guide](docs/evaluation.md) explains metrics, search limits and how the holdout is protected.
+
+### Phase 10 • Deep Learning Studio
+
+With local PostgreSQL and the environment files above, run these commands from the repository root. The first dependency sync downloads the CPU PyTorch wheel. Start the last two commands in separate terminals.
+
+```sh
+(cd backend && uv sync --locked && uv run alembic upgrade head)
+(cd frontend && npm ci)
+(cd backend && uv run uvicorn app.main:create_app --factory --port 8018 --no-access-log)
+(cd frontend && API_ORIGIN=http://127.0.0.1:8018 npm run dev)
+```
+
+Open **AutoML Studio → Deep Learning Studio** on an original dataset version. Choose a target, configure the hidden layers and click **Train network**. **View leaderboard** compares the network with its baseline and any selected classical models. See the [network builder and evaluation guide](docs/deep-learning.md).

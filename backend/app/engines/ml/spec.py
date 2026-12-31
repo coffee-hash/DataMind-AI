@@ -3,6 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.engines.dl.schema import Network
 from app.engines.preprocessing.schema import Column
 
 CLASSIFIERS = [
@@ -43,6 +44,7 @@ METRICS = {
 
 
 class Plan(BaseModel, extra="forbid"):
+    network: Network | None = None
     task: Literal["binary", "multiclass", "regression", "clustering", "forecast"]
     target: Column | None = None
     time: Column | None = None
@@ -58,9 +60,11 @@ class Plan(BaseModel, extra="forbid"):
 
     @model_validator(mode="after")
     def compatible(self):
+        if self.network:
+            self.network.head(self.task)
         forecast = self.task == "forecast"
         if (
-            (not self.algorithms and not forecast)
+            (not self.algorithms and not forecast and not self.network)
             or len(set(self.algorithms)) != len(self.algorithms)
             or not set(self.algorithms) <= set(ALGORITHMS[self.task])
             or self.metric not in METRICS[self.task]

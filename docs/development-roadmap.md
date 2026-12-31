@@ -19,7 +19,7 @@ Deliver in order. Each phase ends with a runnable check where applicable, update
 |13|Reports (F09)|Self-contained safe export and reproducible provenance|
 |14|Hardening (N01–06)|Accessibility, recovery, load and complete user journey|
 
-The Phase 5 brief prioritizes [data quality](profiling.md). Durable job execution (F10) remains a prerequisite for long-running work. Schedule it before operations that need cancellation or recovery and verify lease recovery, concurrent claims, WebSocket authorization and polling. Phases 5–7 use the bounded synchronous import worker. The Phase 7 brief prioritizes the [exploration studio](exploration.md). Phase 8 adds [classical training](automl.md) with one supervised local process and persisted progress. Phase 9 adds [validation reports, tuning and model selection](evaluation.md). General-purpose editing and durable job queues remain planned.
+The Phase 5 brief prioritizes [data quality](profiling.md). Durable job execution (F10) remains a prerequisite for long-running work. Schedule it before operations that need cancellation or recovery and verify lease recovery, concurrent claims, WebSocket authorization and polling. Phases 5–7 use the bounded synchronous import worker. The Phase 7 brief prioritizes the [exploration studio](exploration.md). Phase 8 adds [classical training](automl.md) with one supervised local process and persisted progress. Phase 9 adds [validation reports, tuning and model selection](evaluation.md). Phase 10 adds [PyTorch networks and early stopping](deep-learning.md) on the same evaluation folds. General-purpose editing and durable job queues remain planned.
 
 ## Test strategy
 

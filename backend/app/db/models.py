@@ -135,6 +135,7 @@ class Experiment(Record):
 
 
 class TrainingJob(Record):
+    epochs: Mapped[list | None] = mapped_column(JSON)
     selected_model: Mapped[UUID | None]
     trials: Mapped[list | None] = mapped_column(JSON)
     __tablename__ = "training_jobs"

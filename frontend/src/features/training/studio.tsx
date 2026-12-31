@@ -1,4 +1,7 @@
 "use client";
+import Link from "next/link";
+import { Builder } from "./builder";
+import { networkPlan } from "./network";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -29,7 +32,8 @@ const choices: Record<string, string> = {
 const field = control + " w-full mt-1";
 const grid = "grid gap-4 sm:grid-cols-2 text-sm";
 const section = "space-y-3 border-t pt-5 [&_h2]:font-semibold";
-export function Studio() {
+export function Studio({ deep = false }: { deep?: boolean }) {
+  const route = deep ? "/deep" : "/train";
   const { base, key, path, list, router } = useHub();
   const version = useSearchParams().get("version");
   const info = useQuery({
@@ -47,10 +51,23 @@ export function Studio() {
   return (
     <>
       <Heading
-        title="AutoML Studio"
-        subtitle="Compare models on the same folds and evaluate the winner on unseen rows."
+        title={deep ? "Deep Learning Studio" : "AutoML Studio"}
+        subtitle={
+          deep
+            ? "Build a PyTorch network and compare validation results on matching folds."
+            : "Compare models on the same folds and evaluate the winner on unseen rows."
+        }
         href={base}
       />
+      <Button variant="outline" className="mb-5" asChild>
+        <Link
+          href={
+            path + (deep ? "/train" : "/deep") + "?version=" + d.selected.id
+          }
+        >
+          {deep ? "AutoML Studio" : "Deep Learning Studio"}
+        </Link>
+      </Button>
       <Card className="mb-5 space-y-3">
         <h2 className="font-semibold">01 · Training data</h2>
         <div className={grid}>
@@ -59,9 +76,7 @@ export function Studio() {
             <select
               className={field}
               value={d.id}
-              onChange={(e) =>
-                router.push(base + "/" + e.target.value + "/train")
-              }
+              onChange={(e) => router.push(base + "/" + e.target.value + route)}
             >
               {list.data.items.map((i) => (
                 <option value={i.id} key={i.id}>
@@ -76,7 +91,7 @@ export function Studio() {
               className={field}
               value={d.selected.id}
               onChange={(e) =>
-                router.push(path + "/train?version=" + e.target.value)
+                router.push(path + route + "?version=" + e.target.value)
               }
             >
               {d.versions.map((v) => (
@@ -94,13 +109,13 @@ export function Studio() {
           fold.
         </Card>
       ) : (
-        <Wizard key={d.selected.id} data={d} />
+        <Wizard deep={deep} key={d.selected.id} data={d} />
       )}
     </>
   );
 }
 
-function Wizard({ data }: { data: Detail }) {
+function Wizard({ data, deep }: { data: Detail; deep: boolean }) {
   const { key, path } = useScope();
   const prefix = path + "/versions/" + data.selected.id;
   const profile = useQuery({
@@ -141,7 +156,7 @@ function Wizard({ data }: { data: Detail }) {
   if (query.error) return <Failure error={query.error} />;
   if (!history) return <Skeleton className="h-96" />;
   const algorithms = history.algorithms[task];
-  const selected = models ?? algorithms.slice(0, 2);
+  const selected = models ?? (deep ? [] : algorithms.slice(0, 2));
   const busy = active(history.jobs[0]?.state) || start.isPending;
   const settings: [string, string, number, number, number][] = [
     ["Test share (%)", "test_percent", 20, 10, 40],
@@ -165,6 +180,7 @@ function Wizard({ data }: { data: Detail }) {
                 target: target || null,
                 features: forecast ? [] : features,
                 algorithms: selected,
+                ...(deep ? { network: networkPlan(values) } : {}),
                 time: values.get("time"),
                 metric: values.get("metric"),
                 recipe_id: values.get("recipe") || null,
@@ -180,6 +196,7 @@ function Wizard({ data }: { data: Detail }) {
               02 · Target column
               <select
                 className={field}
+                required={deep}
                 value={target}
                 onChange={(e) => {
                   setTarget(e.target.value);
@@ -188,7 +205,9 @@ function Wizard({ data }: { data: Detail }) {
                   exclude([]);
                 }}
               >
-                <option value="">No target · clustering</option>
+                <option value="">
+                  {deep ? "Choose a target" : "No target · clustering"}
+                </option>
                 {cols.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
@@ -198,6 +217,7 @@ function Wizard({ data }: { data: Detail }) {
               03 · Problem type
               <select
                 className={field}
+                disabled={deep && !target}
                 value={task}
                 onChange={(e) => {
                   change(e.target.value);
@@ -210,7 +230,7 @@ function Wizard({ data }: { data: Detail }) {
                     value={value}
                     disabled={!!target === (value === "clustering")}
                   >
-                    {name}
+                    {deep && !target ? "Select target" : name}
                   </option>
                 ))}
               </select>
@@ -221,9 +241,11 @@ function Wizard({ data }: { data: Detail }) {
               ? "Analyzing column types…"
               : profile.error
                 ? "Profile unavailable. Select the problem type manually."
-                : "Suggested · " +
-                  choices[suggested] +
-                  (y ? " · " + y.distinct + " distinct values" : "")}
+                : deep && !target
+                  ? "Choose a target to configure the network."
+                  : "Suggested · " +
+                    choices[suggested] +
+                    (y ? " · " + y.distinct + " distinct values" : "")}
           </p>
           <div className={section}>
             <h2>
@@ -295,36 +317,41 @@ function Wizard({ data }: { data: Detail }) {
               </>
             )}
           </div>
-          <div className={section}>
-            <h2>05 · Algorithms</h2>
-            <div className={grid}>
-              {algorithms.map((a) => (
-                <label key={a}>
-                  <input
-                    type="checkbox"
-                    checked={selected.includes(a)}
-                    onChange={(e) =>
-                      choose(
-                        e.target.checked
-                          ? [...selected, a]
-                          : selected.filter((m) => m !== a),
-                      )
-                    }
-                  />{" "}
-                  {a}
-                </label>
-              ))}
+          {deep && target && (
+            <Builder key={task} task={task} classes={y?.distinct} />
+          )}
+          {(!deep || target) && (
+            <div className={section}>
+              <h2>{deep ? "Optional comparison models" : "05 · Algorithms"}</h2>
+              <div className={grid}>
+                {algorithms.map((a) => (
+                  <label key={a}>
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(a)}
+                      onChange={(e) =>
+                        choose(
+                          e.target.checked
+                            ? [...selected, a]
+                            : selected.filter((m) => m !== a),
+                        )
+                      }
+                    />{" "}
+                    {a}
+                  </label>
+                ))}
+              </div>
+              <p className="text-sm text-subtle">
+                {task === "clustering"
+                  ? "DBSCAN and agglomerative clustering assign unseen points by nearest training example. Noise is excluded."
+                  : (forecast
+                      ? "Naive"
+                      : task === "regression"
+                        ? "Mean"
+                        : "Majority") + " baseline included automatically."}
+              </p>
             </div>
-            <p className="text-sm text-subtle">
-              {task === "clustering"
-                ? "DBSCAN and agglomerative clustering assign unseen points by nearest training example. Noise is excluded."
-                : (forecast
-                    ? "Naive"
-                    : task === "regression"
-                      ? "Mean"
-                      : "Majority") + " baseline included automatically."}
-            </p>
-          </div>
+          )}
           <div className={section}>
             <h2>06 · Evaluation settings</h2>
             <div className={grid}>
@@ -356,13 +383,21 @@ function Wizard({ data }: { data: Detail }) {
           <Button
             className="w-full"
             disabled={
+              (deep && !target) ||
               busy ||
               profile.isPending ||
               (!forecast &&
-                (!selected.length || !features.length || features.length > 256))
+                ((!deep && !selected.length) ||
+                  !features.length ||
+                  features.length > 256))
             }
           >
-            <Play /> {busy ? "Training in progress" : "Start training"}
+            <Play />{" "}
+            {busy
+              ? "Training in progress"
+              : deep
+                ? "Train network"
+                : "Start training"}
           </Button>
         </form>
       </Card>

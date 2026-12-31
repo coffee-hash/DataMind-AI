@@ -488,3 +488,81 @@ def test_training(client, tmp_path):
     assert c.post(review + "/select/" + chosen).status_code == 404
     assert c.get(job).status_code == 404
     assert c.post(job + "/cancel").status_code == 404
+
+
+def test_neural_worker(client, tmp_path):
+    c = client
+    base = workspace(c)
+    raw = "x,y\n" + "".join(f"{i},{i % 2}\n" for i in range(110))
+    _, version = paths(base, ok(upload(c, base, raw.encode())))
+    path = version + "/training"
+    plan = {
+        "task": "binary",
+        "features": ["x"],
+        "target": "y",
+        "algorithms": ["Decision tree"],
+        "metric": "accuracy",
+        "folds": 2,
+        "network": {"architecture": "ANN", "layers": [{"units": 8}], "epochs": 3},
+    }
+    job = path + "/" + c.post(path, json=plan).json()["id"]
+    with c.websocket_connect(
+        job + "/events", headers={"origin": "http://localhost:3000"}
+    ) as ws:
+        while True:
+            data = ws.receive_json()
+            if data["state"] not in ("running", "queued"):
+                break
+    assert data["state"] == "completed", data["stage"]
+    assert data["epochs"][-1]["phase"] == "Development"
+    assert len(list(tmp_path.rglob("best.pt"))) == 1
+    record = ok(c.get(job))
+    assert len(record["results"]) == 3
+    assert all("test" not in r for r in record["results"])
+    model = next(r for r in record["results"] if r["algorithm"] == "ANN")
+    assert ok(c.post(job + "/select/" + model["id"]))["selected"] == model["id"]
+    next(tmp_path.rglob("preprocessing.joblib")).unlink()
+    assert c.post(job + "/select/" + model["id"]).status_code == 409
+    workspace(c, "someone@example.com")
+    assert c.get(job).status_code == 404
+
+
+def test_lstm_worker(client, tmp_path):
+    c = client
+    base = workspace(c)
+    raw = "t,price\n" + "".join(f"{i},{i * 2 + 1}\n" for i in reversed(range(120)))
+    _, version = paths(base, ok(upload(c, base, raw.encode())))
+    path = version + "/training"
+    plan = {
+        "task": "forecast",
+        "features": [],
+        "time": "t",
+        "target": "price",
+        "algorithms": [],
+        "metric": "RMSE",
+        "folds": 2,
+        "network": {
+            "architecture": "LSTM",
+            "window": 5,
+            "device": "auto",
+            "layers": [{"units": 8, "activation": "Tanh"}],
+            "epochs": 2,
+        },
+    }
+    job = path + "/" + c.post(path, json=plan).json()["id"]
+    with c.websocket_connect(
+        job + "/events", headers={"origin": "http://localhost:3000"}
+    ) as ws:
+        while True:
+            data = ws.receive_json()
+            if data["state"] not in ("running", "queued"):
+                break
+    assert data["state"] == "completed", data["stage"]
+    record = ok(c.get(job))
+    model = next(r for r in record["results"] if r["algorithm"] == "LSTM")
+    report = model["report"]
+    assert "RMSE" in report["metrics"]
+    times = list(map(int, report["plot"]["times"]))
+    assert times == sorted(times) and max(times) < 96
+    assert report["params"]["device"] in {"cuda", "cpu"}
+    assert "test" not in model

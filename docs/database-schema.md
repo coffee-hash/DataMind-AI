@@ -1,6 +1,6 @@
 # PostgreSQL schema
 
-Target PostgreSQL 17. This is the migration plan. Phase 3 implements users, sessions, password_reset_tokens and projects in revision 25432dfa88d0. Phase 4 adds datasets, dataset_versions and dataset_columns in revision 0b32040b6cae. Phase 5 adds dataset_profiles in revision dbe0c4fd0033. Phase 6 adds recipes in revision 809711dc096b. Phase 7 adds visualizations in revision 8081e152a587. Phase 8 adds experiments, training_jobs, trained_models and model_metrics in revision 78fefa3f8887 with cascading foreign keys. Phase 9 adds nullable evaluation fields to training_jobs and trained_models in 446800303bc0. Other tables remain planned. Use UUID primary key id and created_at timestamptz default now() everywhere. UUIDs are server generated. Fields are required unless marked ?. Names, keys, statuses and digests are text. *_at fields are timestamptz. *_id fields are UUIDs. Current version options use PostgreSQL JSON. Planned JSON fields use JSONB. Store bulk data on disk.
+Target PostgreSQL 17. This is the migration plan. Phase 3 implements users, sessions, password_reset_tokens and projects in revision 25432dfa88d0. Phase 4 adds datasets, dataset_versions and dataset_columns in revision 0b32040b6cae. Phase 5 adds dataset_profiles in revision dbe0c4fd0033. Phase 6 adds recipes in revision 809711dc096b. Phase 7 adds visualizations in revision 8081e152a587. Phase 8 adds experiments, training_jobs, trained_models and model_metrics in revision 78fefa3f8887 with cascading foreign keys. Phase 9 adds nullable evaluation fields to training_jobs and trained_models in 446800303bc0. Phase 10 adds the nullable epoch trace in revision 9a58b8c80920. Other tables remain planned. Use UUID primary key id and created_at timestamptz default now() everywhere. UUIDs are server generated. Fields are required unless marked ?. Names, keys, statuses and digests are text. *_at fields are timestamptz. *_id fields are UUIDs. Current version options use PostgreSQL JSON. Planned JSON fields use JSONB. Store bulk data on disk.
 
 ## Logical dictionary
 
@@ -19,7 +19,7 @@ Target PostgreSQL 17. This is the migration plan. Phase 3 implements users, sess
 |jobs|kind, state, input JSON, stage, progress smallint, seq bigint, lease_id?, heartbeat_at?, cancel_at?, finished_at?, error_code?, retry_id? → jobs|progress 0..100, (created_at,id) where queued, heartbeat_at where running|
 |analyses|version_id → dataset_versions, job_id → jobs, kind, config JSON, summary JSON|unique job_id|
 |experiments|version_id → dataset_versions, digest, config JSON|index version_id|
-|training_jobs|experiment_id → experiments, state, progress integer, stage, duration float, trials JSON?, selected_model UUID? (validated within this job under a row lock)|unique experiment_id|
+|training_jobs|experiment_id → experiments, state, progress integer, stage, duration float, trials JSON?, epochs JSON?, selected_model UUID? (validated within this job under a row lock)|unique experiment_id|
 |trained_models|job_id → training_jobs, algorithm, artifact?, error?, duration float, report JSON?|index job_id|
 |model_metrics|model_id → trained_models, phase, name, value float|index model_id|
 |predictions|model_id → trained_models, version_id? → dataset_versions, job_id → jobs, output_key, row_count bigint|unique job_id|
@@ -71,3 +71,5 @@ erDiagram
 ```
 
 Phase 9 creates a new experiment and job per comparison. The configuration records the source training job UUID and budget. Each successful candidate has a validation objective in model_metrics. The trained_models report contains the complete metric map, timing, size, settings, fold scores and bounded diagnostics. The selection is a job-scoped UUID checked by the service to avoid a cyclic cascade. No test metric is written for a comparison. Removing the source dataset removes the evaluation records through the existing cascade.
+
+Phase 10 stores the network request in experiments.config.network. training_jobs.epochs holds the active fit's ordered epoch records, replaced when the next fit begins. The completed development history remains available after refresh. trained_models.report.params includes fitted dimensions, device, parameter count, best epoch and fold summaries. The job directory holds the best.pt artifact and preprocessing.joblib companion. Selection checks both files.

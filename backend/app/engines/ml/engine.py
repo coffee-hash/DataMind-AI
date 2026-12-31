@@ -168,7 +168,7 @@ def fit_forecast(name, y, seed, params):
 
 def forecast(name, bundle, horizon):
     model = bundle["model"]
-    if name == "ARIMA":
+    if name in ("ARIMA", "LSTM"):
         return model.forecast(horizon)
     history = bundle["history"].copy()
     lag = bundle.get("window", 5)

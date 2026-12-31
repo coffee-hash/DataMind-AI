@@ -1,8 +1,8 @@
 # Training, evaluation and prediction
 
-## Phase 9 boundary
+## Phase 10 boundary
 
-The [preprocessing engine](preprocessing.md) provides versioned recipes and a fold-specific fit and transform interface. Prediction previews exercise the split and transformation path. [AutoML Studio](automl.md) implements classical model comparisons, split manifests, persistence and winner evaluation. [Phase 9 evaluation](evaluation.md) adds fold replay, diagnostics, hyperparameter search and selection. The broader contract below describes the intended lifecycle including future capabilities.
+The [preprocessing engine](preprocessing.md) provides versioned recipes and a fold-specific fit and transform interface. Prediction previews exercise the split and transformation path. [AutoML Studio](automl.md) implements classical model comparisons, split manifests, persistence and winner evaluation. [Phase 9 evaluation](evaluation.md) adds fold replay, diagnostics, hyperparameter search and selection. [Deep Learning Studio](deep-learning.md) adds neural candidates with inner early stopping. The broader contract below describes the intended lifecycle including future capabilities.
 
 ## Common contract
 
@@ -18,7 +18,7 @@ Build scikit-learn ColumnTransformer pipelines with numeric imputation and optio
 
 ## Neural engine
 
-Reuse the same split and preprocessing rules. Fit vocabularies on training rows with an unknown bucket. Limit dense tensor memory. Use CPU PyTorch Dataset and seeded DataLoader, shuffling training batches only. Start with a configurable small tabular MLP with ReLU, dropout and linear output. Use one logit with BCEWithLogitsLoss for binary, class logits with cross entropy for multiclass, or scalar MSE for regression. Train with AdamW, bounded epochs and gradient clipping. Report validation loss per epoch under eval and no_grad. Stop on patience, restore best weights and record best epoch for final refit. Save state_dict, architecture parameters and preprocessing separately. Load with weights_only and a fixed architecture registry. Reject NaN losses and clean checkpoints on cancellation.
+Phase 10 uses PyTorch modules and seeded tensor batches. For every outer fold and the development fit, create an inner training and validation split before fitting preprocessing. For LSTMs, order observations before making windows and predict validation horizons recursively. Clip gradients and track loss, accuracy where applicable and learning rate. Restore the best inner-validation state before outer scoring. Save the development weights, configuration and fitted preprocessing in the private job folder. See [Deep Learning Studio](deep-learning.md) for output compatibility and checkpoint details.
 
 ## Inference and interpretation
 

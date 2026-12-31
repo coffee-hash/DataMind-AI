@@ -118,9 +118,21 @@ def review(frame, p, recipe, folder, emit, options):
         names.insert(0, (BASELINES[p.task], False))
     names.extend((name, True) for name in options.tune)
     results = {}
+    if p.network:
+        from app.engines.dl.train import train_network
+
+        event = train_network(df, p, recipe, splits, folder, dev, test, emit)
+        emit(event)
+        results[event["algorithm"]] = event["validation"]
+    offset = 80 if p.network else 0
     for i, (name, tune) in enumerate(names):
         label = name + " · tuned" if tune else name
-        emit({"stage": label + " · validation", "progress": int(99 * i / len(names))})
+        emit(
+            {
+                "stage": label + " · validation",
+                "progress": offset + int((99 - offset) * i / len(names)),
+            }
+        )
         start = time.monotonic()
         try:
             params = (

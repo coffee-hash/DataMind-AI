@@ -165,3 +165,22 @@ Open **AutoML Studio → Evaluate & optimize** on a completed Phase 8 run. See [
 ### Decisions and limits
 
 The search varies one predefined parameter per algorithm. The trial count is a cap. The leaderboard aggregates folds and the plots use the last validation fold. AUC and log loss require suitable model outputs. Zero actuals invalidate MAPE. Fit warnings are heuristics. Shared validation folds can make tuned scores optimistic. Selection records a development fit and leaves Phase 8's test result unchanged. Later phases, including deep learning, remain unimplemented.
+
+## Phase 10 • No-code Deep Learning Studio
+
+Open **Deep Learning** in a dataset workspace or select **Deep Learning Studio** from AutoML. See the [setup commands](README.md) and [network guide](docs/deep-learning.md). Migration 9a58b8c80920 adds the epoch trace. Dependencies include PyTorch from its CPU wheel index.
+
+- The visual layer editor supports feedforward ANNs, multilayer perceptrons and stacked univariate LSTMs. It exposes activation, width, dropout, batch normalization, output, loss, optimizer, schedule, learning rate, weight decay, epoch count, batch size, patience, seed and validation settings.
+- Training reuses the bounded worker and version-scoped access checks. Phase 6 pipelines fit within training subsets. LSTMs use chronological windows and recursive validation. Training and validation curves, classification accuracy, learning rate, progress and early stopping status are available during the run.
+- Best development weights, fitted preprocessing, architecture and split metadata are saved automatically. Phase 9 compares same-run validation scores against baselines and optional classical models. The final test partition remains unused. Model selection verifies the checkpoint and preprocessing files.
+
+### Verification
+
+- Pytest passed 129 tests including all task families, optimizer and scheduler coverage, checkpoint parity, inner validation isolation, a reverse-ordered LSTM worker run and missing artifact handling. Statsmodels emitted three existing NumPy deprecation warnings during ARIMA tests.
+- Vitest passed 14 tests. All 13 production Chromium journeys passed across two runs. The first 12 passed together. I interrupted the last test while it waited for an exact label match on a dropdown, corrected the locator and reran it successfully. It covers layer editing and ordering, cancellation, epoch charts, leaderboard selection, reload and mobile width.
+- A separate readback of the browser-trained Iris MLP loaded 619 parameters from the best checkpoint at epoch 4, transformed five development rows with the saved pipeline and returned finite three-class probabilities summing to one per row.
+- Production build, TypeScript, ESLint, Prettier, Ruff, Alembic metadata check, isolated migration upgrade/downgrade/upgrade, documentation links and JSON examples passed.
+
+### Limits and decisions
+
+The installed build and verification used CPU. CUDA execution was unavailable. Epoch charts retain the latest fit and completed runs preserve the development trace with outer fold summaries. The LSTM supports one series with evenly spaced observations. Interrupted training does not resume. Neural comparisons use identical outer folds within the current run. Automated neural tuning and inference endpoints are outside Phase 10. No subsequent phase has been implemented.

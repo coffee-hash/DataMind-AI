@@ -65,6 +65,7 @@ def snapshot(db, vid, jid, lock=False, details=False):
         "state": job.state,
         "stage": job.stage,
         "progress": job.progress,
+        "epochs": job.epochs or [],
         "duration": job.duration,
         "config": experiment.config,
         "selected": str(job.selected_model) if job.selected_model else None,
@@ -160,7 +161,12 @@ def evaluate_job(
     digest = db.scalar(
         select(Experiment.digest).join(TrainingJob).where(TrainingJob.id == job_id)
     )
-    if source["state"] != "completed" or "review" in cfg or digest != version.sha256:
+    if (
+        source["state"] != "completed"
+        or cfg.get("network")
+        or "review" in cfg
+        or digest != version.sha256
+    ):
         raise Problem(422, "source", "Choose an unchanged completed Phase 8 run.")
     allowed = {r["algorithm"] for r in source["results"] if not r["error"]}
     if len(set(review.tune)) != len(review.tune) or not set(
@@ -197,7 +203,7 @@ def select_model(
     source = snapshot(db, version_id, job_id, lock=True)
     if (
         source["state"] != "completed"
-        or "review" not in source["config"]
+        or ("review" not in source["config"] and not source["config"].get("network"))
         or not any(
             r["id"] == str(model_id) and "validation" in r for r in source["results"]
         )
@@ -210,8 +216,13 @@ def select_model(
     artifact = db.get(TrainedModel, model_id).artifact
     directory = path.parent / str(job_id)
     file = directory / (artifact or "")
+    pipeline = directory / "preprocessing.joblib"
+    missing_pipeline = artifact == "best.pt" and (
+        pipeline.is_symlink() or not pipeline.is_file()
+    )
     if (
-        directory.is_symlink()
+        missing_pipeline
+        or directory.is_symlink()
         or file.parent != directory
         or file.is_symlink()
         or not file.is_file()

@@ -29,6 +29,8 @@ def main():
     options = config.pop("review", None)
     config.pop("source_job", None)
     p = Plan.model_validate(config)
+    if p.network:
+        options = {"seconds": p.seconds}
     try:
         if options:
             with Path(request["path"]).open("rb") as f:

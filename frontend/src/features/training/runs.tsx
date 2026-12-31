@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, Table, EmptyState } from "@/components/ui/primitives";
 import { control, Failure } from "@/features/datasets/shared";
 
+import { Epochs } from "./epochs";
 import { job } from "./job";
 const catalog = z.record(z.string(), z.array(z.string()));
 export const history = z.object({
@@ -114,7 +115,12 @@ export function Runs({
               {jobs.map((j) => (
                 <option value={j.id} key={j.id}>
                   {new Date(j.created).toLocaleString()} · {j.config.task} ·{" "}
-                  {j.config.source_job ? "Evaluation · " : ""} {j.state}
+                  {j.config.network
+                    ? j.config.network.architecture + " · "
+                    : j.config.source_job
+                      ? "Evaluation · "
+                      : ""}{" "}
+                  {j.state}
                 </option>
               ))}
             </select>
@@ -146,7 +152,9 @@ export function Runs({
             {item.state === "completed" && (
               <Button asChild>
                 <Link href={evaluatePath + "&job=" + item.id}>
-                  Evaluate &amp; optimize
+                  {item.config.network
+                    ? "View leaderboard"
+                    : "Evaluate & optimize"}
                 </Link>
               </Button>
             )}
@@ -159,6 +167,9 @@ export function Runs({
           </>
         )}
       </Card>
+      {item?.epochs?.length && item.config.network ? (
+        <Epochs rows={item.epochs} max={item.config.network.epochs} />
+      ) : null}
       <Card className="space-y-4">
         <h2 className="font-semibold">08 · Model comparison</h2>
         {item && (
@@ -207,7 +218,7 @@ export function Runs({
           </Table>
         ) : null}
         <p className="text-sm text-subtle">
-          {item?.config.source_job
+          {item?.config.network || item?.config.source_job
             ? "Evaluation runs compare validation folds only. Open the leaderboard to select a model."
             : "Only the best mean validation score advances to the reserved test partition. Repeated runs can bias your estimate."}
         </p>

@@ -23,6 +23,7 @@ import {
   rank,
   type EvaluationData,
 } from "./metrics";
+import { Epochs } from "./epochs";
 import { Diagnostics, Plot } from "./plots";
 
 const field = control + " block w-full mt-2";
@@ -88,13 +89,16 @@ function Workspace({ url, initial }: { url: string; initial: string }) {
   const jobs = query.data?.jobs ?? [];
   const item = jobs.find((j) => j.id === id) ?? jobs[0];
   const ref = item?.config.source_job;
-  const source = jobs.find((j) => j.id === ref) ?? (!ref ? item : undefined);
+  const comparison = !!ref || !!item?.config.network;
+  const source = item?.config.network
+    ? undefined
+    : (jobs.find((j) => j.id === ref) ?? (!ref ? item : undefined));
   const endpoint = url + "/" + item?.id;
   const resultKey = [...key, endpoint, "details"];
   const report = useQuery({
     queryKey: resultKey,
     queryFn: () => api(endpoint, evaluation),
-    enabled: !!ref && !active(item?.state),
+    enabled: comparison && !active(item?.state),
   });
   const save = useMutation({
     mutationFn: (model: string) =>
@@ -129,7 +133,12 @@ function Workspace({ url, initial }: { url: string; initial: string }) {
           >
             {jobs.map((j) => (
               <option value={j.id} key={j.id}>
-                {j.config.source_job ? "Evaluation" : "Training"} · {label(j)}
+                {j.config.network
+                  ? j.config.network.architecture
+                  : j.config.source_job
+                    ? "Evaluation"
+                    : "Training"}{" "}
+                · {label(j)}
               </option>
             ))}
           </select>
@@ -239,7 +248,7 @@ function Workspace({ url, initial }: { url: string; initial: string }) {
           </details>
         )}
       </Card>
-      {ref &&
+      {comparison &&
         !active(item.state) &&
         (report.data ? (
           <Board
@@ -417,6 +426,9 @@ function Board({
           on one or more folds.
         </p>
       </Card>
+      {data.epochs?.length && data.config.network ? (
+        <Epochs rows={data.epochs} max={data.config.network.epochs} />
+      ) : null}
       <History data={data} />
       {pair.length > 0 && (
         <Card className="space-y-3">

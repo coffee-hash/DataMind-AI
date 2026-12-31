@@ -25,6 +25,14 @@ def update(engine, jid, start, event, metric, terminal=None):
         job.stage = event.get("stage", job.stage)
         job.progress = event.get("progress", job.progress)
         job.state = terminal or "running"
+        if "epoch" in event:
+            row = event["epoch"]
+            existing = job.epochs or []
+            job.epochs = (
+                [*existing, row]
+                if existing and existing[-1]["phase"] == row["phase"]
+                else [row]
+            )
         if "trial" in event:
             job.trials = [*(job.trials or []), event["trial"]]
         if "recommended" in event:

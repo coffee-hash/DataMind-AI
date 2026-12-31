@@ -362,3 +362,61 @@ test("AutoML suggests a task and persists the holdout result", async ({
     .poll(() => page.evaluate(() => document.body.scrollWidth))
     .toBeLessThanOrEqual(390);
 });
+
+test("neural builder, cancellation, epoch plots and same-fold leaderboard", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(150000);
+  await openHub(page, baseURL!);
+  await page.getByRole("link", { name: /Dataset library/ }).click();
+  await page.getByRole("button", { name: "Import Iris" }).click();
+  await page.getByRole("link", { name: "Deep Learning", exact: true }).click();
+  await page.getByLabel(/Target column/).selectOption({ index: 5 });
+  await expect(page.getByText(/Suggested · Multiclass/)).toBeVisible({
+    timeout: 30000,
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Add layer").click();
+  await page.getByLabel("Neurons").fill("12");
+  await page
+    .getByRole("combobox", { name: "Activation", exact: true })
+    .selectOption("GELU");
+  await page.getByLabel("Batch normalization").check();
+  await button("Move layer earlier").click();
+  await expect(button("Edit layer 2")).toContainText("12 units");
+  await button("Edit layer 3").click();
+  await button("Remove layer").click();
+  await button("Edit layer 2").click();
+  await expect(page.getByLabel("Neurons")).toHaveValue("12");
+  await page.getByLabel("Epochs", { exact: true }).fill("4");
+  await page.getByLabel("Validation folds").fill("2");
+  await page.getByLabel("Decision tree", { exact: true }).check();
+  await button("Train network").click();
+  await button("Cancel training").click();
+  await expect(
+    page.getByText("Cancelled", { exact: true }).first(),
+  ).toBeVisible();
+  await button("Train network").click();
+  await expect(
+    page.getByRole("link", { name: "View leaderboard" }),
+  ).toBeVisible({ timeout: 65000 });
+  await expect(page.getByText("Epoch history · Development")).toBeVisible();
+  await expect(page.getByText("Classification accuracy")).toBeVisible();
+  await expect(
+    page.locator(".js-plotly-plot .scatterlayer").first(),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "View leaderboard" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Model leaderboard" }),
+  ).toBeVisible();
+  await button("Select MLP").click();
+  await page.reload();
+  await expect(page.getByText("Final model · MLP")).toBeVisible();
+  await expect(page.getByText("Epoch history · Development")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 850 });
+  await expect
+    .poll(() => page.evaluate(() => document.body.scrollWidth))
+    .toBeLessThanOrEqual(390);
+});

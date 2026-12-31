@@ -20,6 +20,7 @@ The public home at / explains the workflow and opens /dashboard. The shell has a
 |…/datasets/[datasetId]/clean|Exploratory and predictive modes, recommendations, step and column editor, undo and redo, before/after comparison, saved project history and downloadable exploratory versions|
 |…/datasets/[datasetId]/explore|Switch datasets and versions. Explore automatic highlights, the chart builder, a saved dashboard, descriptive statistics and hypothesis tests. Global filters apply across views. See the [studio guide](exploration.md).|
 |…/datasets/[datasetId]/train|Task, features, split, metric, budget, progress and comparison|
+|…/datasets/[datasetId]/deep|Build a dense or recurrent network, edit and reorder layers, configure training, monitor epoch plots and open the validation leaderboard.|
 |…/datasets/[datasetId]/evaluate|Choose a version and training run, evaluate or tune candidates, rank validation metrics, compare two models, inspect diagnostics and select a final model. See the [evaluation guide](evaluation.md).|
 |…/models/[modelId]/predict, …/explain|Schema-driven form, batch output and attributions|
 |…/assistant|Version-pinned thread with expandable sources|

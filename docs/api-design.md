@@ -134,3 +134,25 @@ Example evaluation body
 ```
 
 Allowed methods are grid, random and optuna. An empty tune array requests diagnostics only. Use 1–30 trials per model and 5–1,800 seconds total. A trial contains algorithm, parameter, value and the validation score in its original direction or null for an unsuccessful trial. Each report contains metrics, folds, learning, plot, rows, fit_seconds, latency, size and params. See [metric definitions and units](evaluation.md).
+
+## Phase 10 • Neural training
+
+Use POST on the same version-scoped training base with the normal plan, a network object and zero or more compatible classical algorithms. Only supervised targets and univariate forecasting are accepted. Example network field for a dense classifier
+
+```json
+{
+  "network": {
+    "architecture": "MLP",
+    "layers": [
+      {"units": 32, "activation": "ReLU", "dropout": 0.1, "batch_norm": true},
+      {"units": 16, "activation": "GELU"}
+    ],
+    "output": "softmax", "loss": "auto",
+    "optimizer": "Adam", "lr": 0.001, "decay": 0,
+    "epochs": 30, "batch": 32, "patience": 6,
+    "scheduler": "plateau", "validation": 20, "device": "cpu"
+  }
+}
+```
+
+The top-level seed controls the split and training randomness. For LSTM use task forecast, a time key, empty features and a network window length. See [Deep Learning Studio](deep-learning.md) for valid choices. Invalid plans return 422. Successful submissions return 202 and reuse authenticated status, cancellation and WebSocket routes. The epochs array contains phase, epoch, train, validation, rate, best, stopped, device, inputs, outputs and optional accuracy and val_accuracy. A completed neural job already contains validation reports. Read GET /{job_id} and use POST /{job_id}/select/{model_id} for selection. The evaluate endpoint only replays classical training jobs.
