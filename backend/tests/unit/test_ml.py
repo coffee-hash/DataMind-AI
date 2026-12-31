@@ -36,12 +36,44 @@ def test_candidates(task, tmp_path):
         if task == "forecast":
             assert x[a].max() < x[b].min() and x[b].max() < x[test].min()
     events = []
-    run(df, p, {}, tmp_path, events.append)
+    folder = tmp_path / "job"
+    folder.mkdir()
+    run(df, p, {}, folder, events.append)
     assert not [e for e in events if "error" in e]
-    assert len(list(tmp_path.glob("*.joblib"))) == len(p.algorithms) + (
+    assert len(list(folder.glob("*.joblib"))) == len(p.algorithms) + (
         task != "clustering"
     )
     assert np.isfinite(events[-1]["test"])
+    # Every candidate must predict consistently after a supervised save and reload.
+    import hashlib
+
+    from app.engines.inference.runtime import Runtime, validate
+    from app.storage.artifacts import checksums
+
+    path = tmp_path / "data.parquet"
+    df.to_parquet(path, index=False)
+    for file in folder.glob("*.joblib"):
+        runtime = Runtime(
+            {
+                "folder": folder,
+                "artifact": file.name,
+                "checksums": checksums(folder, file.name),
+                "digest": hashlib.sha256(path.read_bytes()).hexdigest(),
+            }
+        )
+        records = (
+            [{"horizon": 3}, {"horizon": 1}]
+            if task == "forecast"
+            else [{"x": x[1]}, {"x": x[0]}]
+        )
+        frame = validate(records, runtime.fields)
+        bulk = runtime.records(frame)
+        assert np.isfinite(bulk[0]["prediction"])
+        assert bulk[0]["prediction"] == pytest.approx(
+            runtime.records(frame.iloc[:1])[0]["prediction"]
+        )
+        if bulk[0]["probabilities"]:
+            assert sum(bulk[0]["probabilities"].values()) == pytest.approx(1)
 
 
 def test_saved_recipe_isolates_incompatible_weighted_model(tmp_path):

@@ -184,3 +184,19 @@ Open **Deep Learning** in a dataset workspace or select **Deep Learning Studio**
 ### Limits and decisions
 
 The installed build and verification used CPU. CUDA execution was unavailable. Epoch charts retain the latest fit and completed runs preserve the development trace with outer fold summaries. The LSTM supports one series with evenly spaced observations. Interrupted training does not resume. Neural comparisons use identical outer folds within the current run. Automated neural tuning and inference endpoints are outside Phase 10. No subsequent phase has been implemented.
+
+## Phase 11 • Prediction Playground and Explainable AI
+
+- The dataset sidebar and evaluation selection now lead to version-specific model selection, schema-driven single prediction, CSV batches, class probabilities, saved history, CSV exports and model ZIPs. See [setup](README.md) and the [playground guide](docs/predictions.md).
+- The inference worker verifies application-registered SHA-256 digests before deserializing fitted tabular pipelines and CPU neural checkpoints. Project, version and model scope also applies to history and downloads. Migration 681d440ba2fa adds prediction history and artifact checksums.
+- Exact and permutation SHAP operate on original fields. Interactive global, summary, waterfall and dependence charts accompany scikit-learn permutation importance and partial dependence. The simulator compares two records against one reference and shows changed inputs, score differences and contribution changes.
+
+### Verification
+
+- Pytest passed 138 tests, including classical candidate reloads, ANN and LSTM inference, CSV validation, attribution sums, saved history, cross-owner isolation and artifact tampering. Statsmodels emitted three existing NumPy deprecation warnings during ARIMA tests.
+- Vitest passed 16 tests. All 13 production Chromium journeys passed. The expanded AutoML journey also passed separately with model ZIP download, explicit class and feature selection, six explanation charts, what-if changes, batch prediction and history export.
+- The production Next.js build, TypeScript, ESLint, Prettier, Ruff lint and formatting, locked backend dependency check and Alembic schema check passed. A separate PostgreSQL database passed upgrade, downgrade by one revision and re-upgrade. The local frontend proxy returned healthy PostgreSQL status.
+
+### Limits and decisions
+
+Models trained before checksum registration require retraining. CSV batches are limited to 1 MiB and 1,000 records. History lists 50 recent runs and retains private inputs and outputs until cascade deletion. Explanations use bounded development samples. Forecasts compare horizons from the saved development endpoint. Forecasts, models wider than 24 fields and incompatible explainers use a labeled ordered replacement fallback. Permutation scoring requires supervised tabular data with at most 32 fields. Importance describes model behavior and cannot establish causation. Phase 12 has not started.

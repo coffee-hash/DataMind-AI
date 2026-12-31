@@ -307,11 +307,11 @@ test("EDA recommendations, filtered tests, builder and version dashboard", async
   ).toBeLessThanOrEqual(390);
 });
 
-test("AutoML suggests a task and persists the holdout result", async ({
+test("AutoML trains, selects, predicts, explains and exports a tuned model", async ({
   page,
   baseURL,
 }) => {
-  test.setTimeout(150000);
+  test.setTimeout(240000);
   await openHub(page, baseURL!);
   await page.getByRole("link", { name: /Dataset library/ }).click();
   await page.getByRole("button", { name: "Import Iris" }).click();
@@ -357,6 +357,53 @@ test("AutoML suggests a task and persists the holdout result", async ({
   await expect(
     page.getByText("Final model · Decision tree · tuned"),
   ).toBeVisible();
+  await page.getByRole("link", { name: "Open Prediction Playground" }).click();
+  await page
+    .getByRole("button", { name: "Run prediction" })
+    .click({ timeout: 30000 });
+  await expect(page.getByText("Original prediction")).toBeVisible({
+    timeout: 30000,
+  });
+  const archive = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download model" }).click();
+  expect((await archive).suggestedFilename()).toBe("model.zip");
+  await page.getByRole("button", { name: "Model explainability" }).click();
+  await page.getByLabel("Class to explain").selectOption({ index: 2 });
+  await page.getByLabel("Dependence feature").selectOption({ index: 2 });
+  await page.getByRole("button", { name: "Explain prediction" }).click();
+  await expect(
+    page.getByText("Partial dependence", { exact: true }),
+  ).toBeVisible({ timeout: 80000 });
+  await expect(page.locator(".js-plotly-plot")).toHaveCount(6);
+  await page.getByRole("button", { name: "What-if simulator" }).click();
+  await page
+    .getByRole("group", { name: "Updated inputs" })
+    .getByRole("spinbutton")
+    .first()
+    .fill("8.7");
+  await page.getByRole("button", { name: "Compare scenarios" }).click();
+  await expect(page.getByText(/Prediction difference/)).toBeVisible({
+    timeout: 80000,
+  });
+  await expect(page.getByText("SHAP global importance")).toBeVisible();
+  await expect(page.locator(".js-plotly-plot").first()).toBeVisible();
+  await page.getByRole("button", { name: "Bulk prediction" }).click();
+  const headers = await page.locator("code").last().innerText();
+  await page.getByLabel("Prediction CSV").setInputFiles({
+    name: "rows.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(headers + "\n5,3,1,0.2\n6,3,4,1"),
+  });
+  await page.getByRole("button", { name: "Predict CSV" }).click();
+  await expect(page.getByText("Prediction results · 2")).toBeVisible({
+    timeout: 30000,
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Prediction history" }).click();
+  await page.getByRole("button", { name: /bulk · 2 records/ }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download results" }).click();
+  expect((await download).suggestedFilename()).toBe("predictions.csv");
   await page.setViewportSize({ width: 390, height: 850 });
   await expect
     .poll(() => page.evaluate(() => document.body.scrollWidth))

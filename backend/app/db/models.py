@@ -149,6 +149,7 @@ class TrainingJob(Record):
 
 
 class TrainedModel(Record):
+    checksums: Mapped[dict | None] = mapped_column(JSON)
     report: Mapped[dict | None] = mapped_column(JSON)
     __tablename__ = "trained_models"
     job_id: Mapped[UUID] = mapped_column(
@@ -168,3 +169,13 @@ class ModelMetric(Record):
     phase: Mapped[str]
     name: Mapped[str]
     value: Mapped[float]
+
+
+class Prediction(Record):
+    __tablename__ = "predictions"
+    model_id: Mapped[UUID] = mapped_column(
+        ForeignKey("trained_models.id", ondelete="CASCADE"), index=True
+    )
+    mode: Mapped[str]
+    count: Mapped[int]
+    result: Mapped[dict] = mapped_column(JSON)

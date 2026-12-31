@@ -521,7 +521,11 @@ def test_neural_worker(client, tmp_path):
     assert all("test" not in r for r in record["results"])
     model = next(r for r in record["results"] if r["algorithm"] == "ANN")
     assert ok(c.post(job + "/select/" + model["id"]))["selected"] == model["id"]
+    url = version + "/predictions/" + model["id"] + "/run"
+    row = ok(c.post(url, json={"row": {"x": 7}}))["rows"][0]
+    assert abs(sum(row["probabilities"].values()) - 1) < 1e-5
     next(tmp_path.rglob("preprocessing.joblib")).unlink()
+    assert c.post(url, json={"row": {"x": 7}}).status_code == 422
     assert c.post(job + "/select/" + model["id"]).status_code == 409
     workspace(c, "someone@example.com")
     assert c.get(job).status_code == 404
@@ -566,3 +570,96 @@ def test_lstm_worker(client, tmp_path):
     assert times == sorted(times) and max(times) < 96
     assert report["params"]["device"] in {"cuda", "cpu"}
     assert "test" not in model
+    url = version + "/predictions/" + model["id"] + "/run"
+    row = ok(c.post(url, json={"row": {"horizon": 3}}))["rows"][0]
+    assert isinstance(row["prediction"], float)
+
+
+def test_prediction_playground(client, tmp_path):
+    import json
+    import zipfile
+
+    c = client
+    base = workspace(c)
+    raw = "x,kind,y\n" + "".join(
+        f"{i},{'one' if i % 3 else 'two'},{'yes' if i > 39 else 'no'}\n"
+        for i in range(80)
+    )
+    _, version = paths(base, ok(upload(c, base, raw.encode())))
+    training = version + "/training"
+    plan = {
+        "task": "binary",
+        "features": ["kind", "x"],
+        "target": "y",
+        "algorithms": ["Decision tree"],
+        "metric": "accuracy",
+        "folds": 2,
+    }
+    job = training + "/" + c.post(training, json=plan).json()["id"]
+    with c.websocket_connect(
+        job + "/events", headers={"origin": "http://localhost:3000"}
+    ) as ws:
+        while True:
+            data = ws.receive_json()
+            if data["state"] not in ("running", "queued"):
+                break
+    assert data["state"] == "completed", data
+    root = version + "/predictions"
+    models = ok(c.get(root))["models"]
+    assert len(models) == 2 and all(m["registered"] for m in models)
+    path = (
+        root + "/" + next(m["id"] for m in models if m["algorithm"] == "Decision tree")
+    )
+    schema = ok(c.get(path + "/schema"))
+    assert [f["name"] for f in schema["fields"]] == ["kind", "x"]
+    record = {"x": 12, "kind": "two"}
+    result = ok(c.post(path + "/run", json={"row": record}))
+    assert result["rows"][0]["prediction"] == "no"
+    assert result["rows"][0]["probabilities"]["no"] == 1
+    assert c.post(path + "/run", json={"row": {"kind": "one"}}).status_code == 422
+    assert (
+        c.post(path + "/run", json={"row": {**record, "x": "nan"}}).status_code == 422
+    )
+    bulk = ok(
+        c.post(
+            path + "/bulk",
+            headers={"x-file-name": "ok.csv"},
+            content=b"x,kind\n12,two\n65,one\n",
+        )
+    )
+    assert (
+        bulk["rows"][0] == result["rows"][0] and bulk["rows"][1]["prediction"] == "yes"
+    )
+    assert (
+        c.post(
+            path + "/bulk", headers={"x-file-name": "bad.joblib"}, content=b"junk"
+        ).status_code
+        == 415
+    )
+    history = path + "/history"
+    assert len(ok(c.get(history))["items"]) == 2
+    saved = history + "/" + bulk["id"]
+    assert ok(c.get(saved)) == bulk
+    assert "probability.yes" in c.get(saved + "/download").text
+    analysis = ok(
+        c.post(
+            path + "/explain",
+            json={"row": record, "updated": {**record, "x": 75}, "feature": "x"},
+        )
+    )["analysis"]
+    assert analysis["changed"] == ["x"] and analysis["scores"] == [1, 0]
+    assert analysis["method"].startswith("SHAP"), analysis["method"]
+    assert analysis["permutation"] and analysis["partial"]
+    with zipfile.ZipFile(io.BytesIO(c.get(path + "/download").content)) as archive:
+        assert (
+            json.loads(archive.read("metadata.json"))["configuration"]["features"]
+            == plan["features"]
+        )
+        assert json.loads(archive.read("metadata.json"))["preprocessing"]["steps"]
+    artifact = next(tmp_path.rglob("model-1.joblib"))
+    artifact.write_bytes(b"changed")
+    response = c.post(path + "/run", json={"row": record})
+    assert response.status_code == 422 and "integrity" in response.text
+    workspace(c, "other-user@example.com")
+    for url in [root, path + "/schema", saved, saved + "/download", path + "/download"]:
+        assert c.get(url).status_code == 404

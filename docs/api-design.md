@@ -156,3 +156,20 @@ Use POST on the same version-scoped training base with the normal plan, a networ
 ```
 
 The top-level seed controls the split and training randomness. For LSTM use task forecast, a time key, empty features and a network window length. See [Deep Learning Studio](deep-learning.md) for valid choices. Invalid plans return 422. Successful submissions return 202 and reuse authenticated status, cancellation and WebSocket routes. The epochs array contains phase, epoch, train, validation, rate, best, stopped, device, inputs, outputs and optional accuracy and val_accuracy. A completed neural job already contains validation reports. Read GET /{job_id} and use POST /{job_id}/select/{model_id} for selection. The evaluate endpoint only replays classical training jobs.
+
+## Phase 11 • Predictions
+
+These synchronous routes supersede the planned model job endpoints. Under `/api/v1/projects/{project_id}/datasets/{dataset_id}/versions/{version_id}/predictions`, GET the collection for `{models}` with IDs, algorithms, job IDs, task, target, created, selected and registered flags. Append `/{model_id}` for every operation below. The same authenticated session and mutation CSRF rules apply.
+
+|Method and suffix|Input|Output|
+|---|---|---|
+|GET /schema|None|Ordered fields with name, kind, examples and default value, classes, recipe and parameters|
+|POST /run|JSON `{"row":{"x":2}}` for a one-feature model|Saved single result|
+|POST /bulk|Raw UTF-8 CSV and X-File-Name ending in .csv|Saved batch result|
+|POST /explain|JSON `{"row":{"x":2},"updated":{"x":4},"feature":"x"}`. Optional updated row enables simulation. Optional label is a class string.|Saved result with analysis|
+|GET /history|None|items with id, mode, created and count, newest 50 first|
+|GET /history/{id}|None|Saved result|
+|GET /history/{id}/download|None|Full prediction CSV|
+|GET /download|None|Verified model ZIP|
+
+A saved result adds rows (up to 50) to the history entry. Each row contains inputs, prediction and probabilities (nullable class map). Analysis includes method, target, base, scores, sample, reference, summary, changed names, permutation metric, chosen feature, partial grid pairs and per-feature importance, local values, summary values, observations and optional permutation scores. See [limits and interpretation](predictions.md). Foreign resources return 404, unregistered models 409, unsupported files 415, invalid inputs or inference failures 422 and busy slots 429.

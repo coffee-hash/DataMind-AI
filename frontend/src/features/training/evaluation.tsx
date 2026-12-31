@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -251,12 +252,28 @@ function Workspace({ url, initial }: { url: string; initial: string }) {
       {comparison &&
         !active(item.state) &&
         (report.data ? (
-          <Board
-            key={item.id}
-            data={report.data}
-            saving={save.isPending}
-            save={save.mutate}
-          />
+          <>
+            {report.data.selected && (
+              <Link
+                className="text-accent font-medium"
+                href={
+                  path +
+                  "/predict?version=" +
+                  url.split("/").at(-2) +
+                  "&model=" +
+                  report.data.selected
+                }
+              >
+                Open Prediction Playground
+              </Link>
+            )}
+            <Board
+              key={item.id}
+              data={report.data}
+              saving={save.isPending}
+              save={save.mutate}
+            />
+          </>
         ) : (
           !report.error && <Skeleton className="h-80" />
         ))}

@@ -2,7 +2,7 @@
 
 ## Phase 10 boundary
 
-The [preprocessing engine](preprocessing.md) provides versioned recipes and a fold-specific fit and transform interface. Prediction previews exercise the split and transformation path. [AutoML Studio](automl.md) implements classical model comparisons, split manifests, persistence and winner evaluation. [Phase 9 evaluation](evaluation.md) adds fold replay, diagnostics, hyperparameter search and selection. [Deep Learning Studio](deep-learning.md) adds neural candidates with inner early stopping. The broader contract below describes the intended lifecycle including future capabilities.
+The [preprocessing engine](preprocessing.md) provides versioned recipes and a fold-specific fit and transform interface. Prediction previews exercise the split and transformation path. [AutoML Studio](automl.md) implements classical model comparisons, split manifests, persistence and winner evaluation. [Phase 9 evaluation](evaluation.md) adds fold replay, diagnostics, hyperparameter search and selection. [Deep Learning Studio](deep-learning.md) adds neural candidates with inner early stopping. [Prediction Playground](predictions.md) serves registered models and computes bounded explanations. The broader contract below describes the intended lifecycle including future capabilities.
 
 ## Common contract
 

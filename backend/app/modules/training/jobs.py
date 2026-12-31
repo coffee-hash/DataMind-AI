@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.models import ModelMetric, TrainedModel, TrainingJob
+from app.storage.artifacts import checksums
 
 ACTIVE = ("queued", "running", "cancelling")
 slot = threading.BoundedSemaphore(1)
@@ -43,6 +44,7 @@ def update(engine, jid, start, event, metric, terminal=None):
                 report=event.get("report"),
                 algorithm=event["algorithm"],
                 artifact=event.get("artifact"),
+                checksums=event.get("checksums"),
                 error=event.get("error"),
                 duration=event["duration"],
             )
@@ -125,6 +127,8 @@ def supervise(engine, jid, path, folder, plan, recipe, digest):
                 line = events.readline()
                 if line.endswith("\n"):
                     event = json.loads(line)
+                    if event.get("artifact"):
+                        event["checksums"] = checksums(folder, event["artifact"])
                     if "failed" in event:
                         update(
                             engine,

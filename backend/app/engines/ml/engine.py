@@ -278,6 +278,7 @@ def fit(name, train, p, recipe, params=None):
         raise Invalid("Preprocessing must produce complete numeric features.")
     bundle = {
         "pipeline": prepared.pipeline,
+        "resolved_recipe": prepared.config.model_dump(mode="json"),
         "inputs": prepared.inputs,
         "encoder": encoder,
         "model": model,

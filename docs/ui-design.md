@@ -30,3 +30,7 @@ The public home at / explains the workflow and opens /dashboard. The shell has a
 Use URL state for selection and shareable filters. Include account, project and version in TanStack Query keys. Clear on logout and invalidate after mutations. Zustand holds interface preferences only. Use React Hook Form and Zod for field feedback alongside backend validation. Centralize API errors and request IDs.
 
 Use common spacing, type scale, borders and semantic color variables. Keep keyboard focus visible, name icon buttons, support reduced motion and restore focus on modal dismissal. Provide skeletons while fetching, actionable blank states, inline retry with a reference ID and live regions for notifications. Never communicate status by color alone. Restrict horizontal scrolling to data tables. Keep destructive actions separate with explicit confirmation.
+
+## Phase 11 • Predictions
+
+The dataset route `/projects/[projectId]/datasets/[datasetId]/predict` accepts version and model query parameters. The sidebar and evaluation leaderboard link here. The [playground](predictions.md) provides generated single-record forms, CSV upload, explanation charts, side-by-side simulation and per-model history. Switching models resets inputs and results. Loading, incompatible artifacts, unavailable metrics and empty catalogs have explicit states.

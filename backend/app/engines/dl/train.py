@@ -92,7 +92,11 @@ def tensors(frame, p, recipe):
     else:
         truth = valid[p.target].to_numpy(dtype=float)
     fitted = prepare(train, p, recipe)
-    prep.update(pipeline=fitted.pipeline, inputs=fitted.inputs)
+    prep.update(
+        pipeline=fitted.pipeline,
+        inputs=fitted.inputs,
+        resolved_recipe=fitted.config.model_dump(mode="json"),
+    )
     x = fitted.X.to_numpy(dtype=np.float32)
     xv = fitted.pipeline.transform(valid[fitted.inputs]).to_numpy(dtype=np.float32)
     y = fitted.y.to_numpy()

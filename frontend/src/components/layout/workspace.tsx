@@ -10,6 +10,7 @@ import {
   BrainCircuit,
   Network,
   Boxes,
+  ScanLine,
   MessagesSquare,
   FileText,
   ListChecks,
@@ -87,7 +88,8 @@ function Navigation({
             !path.endsWith("/explore") &&
             !path.endsWith("/train") &&
             !path.endsWith("/deep") &&
-            !path.endsWith("/evaluate")
+            !path.endsWith("/evaluate") &&
+            !path.endsWith("/predict")
               ? "page"
               : undefined
           }
@@ -97,7 +99,8 @@ function Navigation({
             !path.endsWith("/explore") &&
             !path.endsWith("/train") &&
             !path.endsWith("/deep") &&
-            !path.endsWith("/evaluate")
+            !path.endsWith("/evaluate") &&
+            !path.endsWith("/predict")
               ? "text-accent bg-blue-500/10"
               : "text-subtle hover:bg-muted")
           }
@@ -174,6 +177,23 @@ function Navigation({
         >
           <Boxes size={19} />
           {!compact && "Evaluation"}
+        </Link>
+      )}
+      {dataset && (
+        <Link
+          onClick={onNavigate}
+          href={dataset + "/predict"}
+          aria-label="Predictions"
+          aria-current={path.endsWith("/predict") ? "page" : undefined}
+          className={
+            "flex gap-3 rounded-lg items-center px-3 h-11 " +
+            (path.endsWith("/predict")
+              ? "text-accent bg-blue-500/10"
+              : "text-subtle hover:bg-muted")
+          }
+        >
+          <ScanLine size={19} />
+          {!compact && "Predictions"}
         </Link>
       )}
       {compact ? (
@@ -262,13 +282,15 @@ export function Workspace({ children }: { children: React.ReactNode }) {
             {path.includes("/datasets")
               ? path.endsWith("/deep")
                 ? "Deep Learning"
-                : path.endsWith("/evaluate")
-                  ? "Evaluation"
-                  : path.endsWith("/train")
-                    ? "AutoML"
-                    : path.endsWith("/explore")
-                      ? "Exploration"
-                      : "Dataset Hub"
+                : path.endsWith("/predict")
+                  ? "Predictions"
+                  : path.endsWith("/evaluate")
+                    ? "Evaluation"
+                    : path.endsWith("/train")
+                      ? "AutoML"
+                      : path.endsWith("/explore")
+                        ? "Exploration"
+                        : "Dataset Hub"
               : pages.find(([, , href]) => path.startsWith(href))?.[0]}
           </span>
           <div className="ml-auto flex items-center gap-2">

@@ -13,13 +13,14 @@ A local, no-code workspace for tabular data science. The design follows a datase
 - [Exploration studio and statistical tests](docs/exploration.md)
 - [AutoML Studio](docs/automl.md)
 - [Deep Learning Studio](docs/deep-learning.md)
+- [Prediction Playground and explainability](docs/predictions.md)
 - [Model evaluation and optimization](docs/evaluation.md)
 - [Training and inference](docs/ml-workflow.md)
 - [Grounded assistant](docs/ai-architecture.md)
 - [Navigation and interaction](docs/ui-design.md)
 - [Delivery and testing](docs/development-roadmap.md)
 
-## Local development • Phase 10
+## Local development • Phase 11
 
 Use Node 24 with npm, Python 3.12 with uv, and a running PostgreSQL 17 server. These are the versions used for validation. No containers or model credentials are required. Run commands from the repository root unless specified. Keep both development servers local.
 
@@ -150,3 +151,7 @@ With local PostgreSQL and the environment files above, run these commands from t
 ```
 
 Open **AutoML Studio → Deep Learning Studio** on an original dataset version. Choose a target, configure the hidden layers and click **Train network**. **View leaderboard** compares the network with its baseline and any selected classical models. See the [network builder and evaluation guide](docs/deep-learning.md).
+
+### Phase 11 • Prediction Playground
+
+Use the Phase 10 startup commands above with the updated dependency lock and migration. Retrain older models so the supervisor can register artifact checksums. Open a dataset → **Predictions**, or select a model in **Evaluation** and follow **Open Prediction Playground**. See the [walkthrough and interpretation guide](docs/predictions.md) for input formats, download contents, sample limits and privacy considerations.
