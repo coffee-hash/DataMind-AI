@@ -23,6 +23,8 @@ Target PostgreSQL 17. This is the migration plan. Phase 3 implements users, sess
 |trained_models|job_id → training_jobs, algorithm, artifact?, checksums JSON?, error?, duration float, report JSON?|index job_id|
 |model_metrics|model_id → trained_models, phase, name, value float|index model_id|
 |predictions|model_id → trained_models, mode, count integer, result JSON|index model_id|
+|query_runs|version_id → dataset_versions, question?, sql, source, result JSON|index version_id|
+|saved_queries|version_id → dataset_versions, name, sql|index version_id|
 |indexes|version_id → dataset_versions, job_id → jobs, collection, embedding, digest|unique collection, unique job_id|
 |threads|index_id → indexes, title|(project_id,index_id,created_at)|
 |messages|thread_id → threads, role, body, citations JSON, job_id? → jobs|(project_id,thread_id,created_at,id)|
@@ -60,6 +62,8 @@ erDiagram
   training_jobs ||--o{ trained_models : compares
   trained_models ||--o{ model_metrics : scores
   trained_models ||--o{ predictions : produces
+  dataset_versions ||--o{ query_runs : records
+  dataset_versions ||--o{ saved_queries : scopes
   dataset_versions ||--o{ indexes : grounds
   indexes ||--o{ threads : scopes
   threads ||--o{ messages : holds
@@ -71,3 +75,5 @@ Phase 9 creates a new experiment and job per comparison. The configuration recor
 Phase 10 stores the network request in experiments.config.network. training_jobs.epochs holds the active fit's ordered epoch records, replaced when the next fit begins. The completed development history remains available after refresh. trained_models.report.params includes fitted dimensions, device, parameter count, best epoch and fold summaries. The job directory holds the best.pt artifact and preprocessing.joblib companion. Selection checks both files.
 
 Revision 681d440ba2fa adds nullable trained_models.checksums and predictions with UUID primary key and created_at. Each prediction inherits version ownership via the model and cascades on model deletion. Results include normalized inputs, predictions, probabilities and optional explanation data in a single transaction. Older models have no trusted digests and remain unavailable for serving.
+
+Revision 39fe1242149d adds query_runs and saved_queries with UUID primary keys, creation timestamps and indexed version foreign keys with cascade deletion. The history payload contains bounded result snapshots. Saved statements are independent of run history.

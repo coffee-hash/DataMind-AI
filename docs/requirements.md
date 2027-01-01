@@ -30,6 +30,7 @@ A host administrator can access disk and database contents. Isolation is enforce
 |F05|Exploration|Generate factual summaries and chart recommendations. Explore distributions, quantiles, time trends, group relationships and correlations. Explain hypothesis tests and caveats. Create, filter, export, save, reorder and delete version-bound plots. Label sampled charts and reject incompatible types.|
 |F06|Training|Select version, target, features, task, split and budget. Compare validation metrics, inspect diagnostics, tune candidates within a budget and record the final choice. Keep test rows out of ranking and optimization. Build ANN, MLP and LSTM candidates visually with inner validation, training curves, early stopping and persisted checkpoints.|
 |F07|Inference|Run single-row or batch predictions with saved preprocessing. Explain a row and global behavior with method and limitations.|
+|F08a|SQL analytics|Ask questions or edit a restricted SELECT on an authorized version. Inspect generated SQL, bounded results, charts, history and exports.|
 |F08|Assistant|Ask scoped questions, inspect cited evidence and receive an abstention when evidence is missing.|
 |F09|Reports|Preview and export a self-contained HTML report referencing exact versions, analysis settings, metrics and limitations.|
 |F10|Operations|Inspect progress, retry a failed operation as a new job and cancel without publishing partial artifacts.|

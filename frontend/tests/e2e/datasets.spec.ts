@@ -467,3 +467,56 @@ test("neural builder, cancellation, epoch plots and same-fold leaderboard", asyn
     .poll(() => page.evaluate(() => document.body.scrollWidth))
     .toBeLessThanOrEqual(390);
 });
+
+test("SQL Playground runs scoped English questions, edits, saves and exports", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(120000);
+  await openHub(page, baseURL!);
+  await page.getByRole("link", { name: /Upload dataset/ }).click();
+  await page.getByLabel("Choose dataset file").setInputFiles({
+    name: "orders.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("item,revenue\nApple,7\nOrange,10\nApple,9"),
+  });
+  await page.getByRole("button", { name: "Import dataset" }).click();
+  await page.getByRole("link", { name: "SQL Playground" }).last().click();
+  await expect(
+    page.getByRole("heading", { name: "Schema explorer" }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Analytics question")
+    .fill("Show the top 10 items by revenue");
+  await page.getByRole("button", { name: "Ask and run" }).click();
+  await expect(page.locator("tbody tr").first()).toContainText("Apple16");
+  await expect(page.locator(".js-plotly-plot")).toBeVisible();
+  const editor = page.getByLabel("SQL editor");
+  await expect(editor).toHaveValue(/SUM\("revenue"\)/);
+  await page.getByRole("button", { name: "Validate" }).click();
+  await expect(page.getByText("Valid read-only query")).toBeVisible();
+  await page.getByLabel("Query name").fill("Top items");
+  await page.getByRole("button", { name: "Save query" }).click();
+  await expect(page.getByText("Query saved")).toBeVisible();
+  await editor.fill("SELECT * FROM users");
+  await page.getByRole("button", { name: "Run SQL" }).click();
+  await expect(page.getByText("Select only from dataset.")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Top items", exact: true }).click();
+  await expect(editor).toHaveValue(/SUM/);
+  await editor.fill("SELECT COUNT(*) AS n FROM dataset");
+  await page.getByRole("button", { name: "Run SQL" }).click();
+  await expect(page.locator("tbody td").first()).toHaveText("3");
+  await page.getByText(/Query history · 2/).click();
+  await page.getByRole("button", { name: /Show the top 10 items/ }).click();
+  await expect(page.locator("tbody tr").first()).toContainText("Apple16");
+  const file = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  expect(await readFile(await (await file).path(), "utf8")).toContain(
+    "Apple,16",
+  );
+  await page.setViewportSize({ width: 390, height: 850 });
+  await expect
+    .poll(() => page.evaluate(() => document.body.scrollWidth))
+    .toBeLessThanOrEqual(390);
+});

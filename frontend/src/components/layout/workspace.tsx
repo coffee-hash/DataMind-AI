@@ -11,6 +11,7 @@ import {
   Network,
   Boxes,
   ScanLine,
+  SquareTerminal,
   MessagesSquare,
   FileText,
   ListChecks,
@@ -89,7 +90,8 @@ function Navigation({
             !path.endsWith("/train") &&
             !path.endsWith("/deep") &&
             !path.endsWith("/evaluate") &&
-            !path.endsWith("/predict")
+            !path.endsWith("/predict") &&
+            !path.endsWith("/sql")
               ? "page"
               : undefined
           }
@@ -100,7 +102,8 @@ function Navigation({
             !path.endsWith("/train") &&
             !path.endsWith("/deep") &&
             !path.endsWith("/evaluate") &&
-            !path.endsWith("/predict")
+            !path.endsWith("/predict") &&
+            !path.endsWith("/sql")
               ? "text-accent bg-blue-500/10"
               : "text-subtle hover:bg-muted")
           }
@@ -196,6 +199,23 @@ function Navigation({
           {!compact && "Predictions"}
         </Link>
       )}
+      {dataset && (
+        <Link
+          onClick={onNavigate}
+          href={dataset + "/sql"}
+          aria-label="SQL Playground"
+          aria-current={path.endsWith("/sql") ? "page" : undefined}
+          className={
+            "flex gap-3 rounded-lg items-center px-3 h-11 " +
+            (path.endsWith("/sql")
+              ? "text-accent bg-blue-500/10"
+              : "text-subtle hover:bg-muted")
+          }
+        >
+          <SquareTerminal size={19} />
+          {!compact && "SQL Playground"}
+        </Link>
+      )}
       {compact ? (
         <hr className="my-4" />
       ) : (
@@ -282,15 +302,17 @@ export function Workspace({ children }: { children: React.ReactNode }) {
             {path.includes("/datasets")
               ? path.endsWith("/deep")
                 ? "Deep Learning"
-                : path.endsWith("/predict")
-                  ? "Predictions"
-                  : path.endsWith("/evaluate")
-                    ? "Evaluation"
-                    : path.endsWith("/train")
-                      ? "AutoML"
-                      : path.endsWith("/explore")
-                        ? "Exploration"
-                        : "Dataset Hub"
+                : path.endsWith("/sql")
+                  ? "SQL Playground"
+                  : path.endsWith("/predict")
+                    ? "Predictions"
+                    : path.endsWith("/evaluate")
+                      ? "Evaluation"
+                      : path.endsWith("/train")
+                        ? "AutoML"
+                        : path.endsWith("/explore")
+                          ? "Exploration"
+                          : "Dataset Hub"
               : pages.find(([, , href]) => path.startsWith(href))?.[0]}
           </span>
           <div className="ml-auto flex items-center gap-2">

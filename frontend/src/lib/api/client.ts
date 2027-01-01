@@ -25,7 +25,11 @@ async function send(
   signal?: AbortSignal,
 ) {
   const timeout = AbortSignal.timeout(
-    path.includes("/datasets") ? 45000 : 8000,
+    path.endsWith("/analytics/ask")
+      ? 100000
+      : path.includes("/datasets")
+        ? 45000
+        : 8000,
   );
   try {
     return await fetch("/api/v1" + path, {

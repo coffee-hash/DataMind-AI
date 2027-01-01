@@ -200,3 +200,19 @@ The installed build and verification used CPU. CUDA execution was unavailable. E
 ### Limits and decisions
 
 Models trained before checksum registration require retraining. CSV batches are limited to 1 MiB and 1,000 records. History lists 50 recent runs and retains private inputs and outputs until cascade deletion. Explanations use bounded development samples. Forecasts compare horizons from the saved development endpoint. Forecasts, models wider than 24 fields and incompatible explainers use a labeled ordered replacement fallback. Permutation scoring requires supervised tabular data with at most 32 fields. Importance describes model behavior and cannot establish causation. Phase 12 has not started.
+
+## Phase 12 • Natural language SQL analytics
+
+- Added a [SQL Playground](docs/sql-playground.md) per dataset version. It includes schema search, field insertion, English questions, editable SQL, validation, version-scoped bookmarks, history, chart suggestions, computed explanations and CSV exports.
+- Added configurable Ollama generation with one bounded correction and an offline English grammar. Every provider and manual query passes the same SQLGlot allowlist and restricted DuckDB process. The worker verifies the authorized version, reconstructs approved SELECT expressions and enforces execution, memory and output bounds.
+- Migration 39fe1242149d adds query_runs and saved_queries with cascading version ownership. [Setup and run commands](README.md#phase-12--sql-playground) cover existing installations.
+
+### Verification
+
+- Pytest passed 165 tests. All 28 focused SQL and prediction tests passed again after the final changes. Statsmodels emitted three existing deprecation warnings during ARIMA tests. Coverage includes all five example questions, forbidden SQL, result limits, timeout handling, provider correction, data integrity, CSV and cross-project and cross-user checks.
+- Vitest passed 19 tests and all 14 production Chromium journeys passed. A separate SQL browser run also verified a CSV upload, English ranking, generated SQL, validation, saved queries, blocked metadata access, manual SQL, history, chart, CSV download and mobile width.
+- The production Next.js build, TypeScript, ESLint, Prettier, Ruff lint and formatting, dependency lock check and Alembic schema check passed. A separate PostgreSQL database passed upgrade, rollback by one revision and re-upgrade. The local frontend reached PostgreSQL through the API.
+
+### Limits and decisions
+
+Offline templates are the default. Ollama transport and correction tests used controlled responses. A live Ollama service and model were unavailable here. The configured server receives questions and column metadata. Generated SQL can misunderstand intent, so review grouping and measures. The playground supports one dataset version per query, up to 1,000 returned rows and 1 MB of serialized row values. Query snapshots remain until version deletion. The retrieval assistant and later phases have not been implemented.

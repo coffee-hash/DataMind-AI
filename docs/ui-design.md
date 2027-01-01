@@ -34,3 +34,7 @@ Use common spacing, type scale, borders and semantic color variables. Keep keybo
 ## Phase 11 • Predictions
 
 The dataset route `/projects/[projectId]/datasets/[datasetId]/predict` accepts version and model query parameters. The sidebar and evaluation leaderboard link here. The [playground](predictions.md) provides generated single-record forms, CSV upload, explanation charts, side-by-side simulation and per-model history. Switching models resets inputs and results. Loading, incompatible artifacts, unavailable metrics and empty catalogs have explicit states.
+
+## Phase 12 • SQL Playground
+
+Open `/projects/[projectId]/datasets/[datasetId]/sql?version=…` from the dataset navigation or preview. The [SQL workspace](sql-playground.md) shows schema search, field insertion, saved statements and history alongside question input, provider status and an editable query. The result pane shows the executed statement, computed summary, paginated table, CSV download and applicable charts. Changing versions clears editor and result state.

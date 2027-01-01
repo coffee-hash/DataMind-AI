@@ -7,6 +7,7 @@ from app.core.config import Settings
 from app.core.http import configure_http, error
 from app.db.engine import build_engine
 from app.health import router
+from app.modules.analytics.routes import router as analytics_router
 from app.modules.auth.routes import router as auth_router
 from app.modules.auth.security import Limiter, decode
 from app.modules.cleaning.routes import router as cleaning_router
@@ -63,4 +64,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(exploration_router, prefix="/api/v1")
     app.include_router(training_router, prefix="/api/v1")
     app.include_router(prediction_router, prefix="/api/v1")
+    app.include_router(analytics_router, prefix="/api/v1")
     return app

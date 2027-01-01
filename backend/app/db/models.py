@@ -179,3 +179,23 @@ class Prediction(Record):
     mode: Mapped[str]
     count: Mapped[int]
     result: Mapped[dict] = mapped_column(JSON)
+
+
+class QueryRun(Record):
+    __tablename__ = "query_runs"
+    version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="CASCADE"), index=True
+    )
+    question: Mapped[str | None]
+    sql: Mapped[str]
+    source: Mapped[str]
+    result: Mapped[dict] = mapped_column(JSON)
+
+
+class SavedQuery(Record):
+    __tablename__ = "saved_queries"
+    version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str]
+    sql: Mapped[str]

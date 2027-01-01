@@ -173,3 +173,20 @@ These synchronous routes supersede the planned model job endpoints. Under `/api/
 |GET /download|None|Verified model ZIP|
 
 A saved result adds rows (up to 50) to the history entry. Each row contains inputs, prediction and probabilities (nullable class map). Analysis includes method, target, base, scores, sample, reference, summary, changed names, permutation metric, chosen feature, partial grid pairs and per-feature importance, local values, summary values, observations and optional permutation scores. See [limits and interpretation](predictions.md). Foreign resources return 404, unregistered models 409, unsupported files 415, invalid inputs or inference failures 422 and busy slots 429.
+
+## Phase 12 • SQL Playground
+
+The authenticated base path is `/api/v1/projects/{project_id}/datasets/{dataset_id}/versions/{version_id}/analytics`. Mutations require the session CSRF header. The version detail endpoint supplies schema metadata. All references are version-scoped.
+
+|Method and suffix|Body|Response|
+|---|---|---|
+|GET base|None|provider, latest 50 history entries and saved query list|
+|POST /ask|{"question":"How many rows?"}|Executed result|
+|POST /validate|{"sql":"SELECT COUNT(*) FROM dataset"}|Validated canonical sql|
+|POST /run|{"sql":"SELECT COUNT(*) FROM dataset"}|Executed result|
+|POST /saved|{"name":"Size","sql":"SELECT COUNT(*) FROM dataset"}|Saved id, name, sql, created|
+|DELETE /saved/{id}|None|{"removed":true}|
+|GET /history/{id}|None|Stored result|
+|GET /history/{id}/download|None|Bounded CSV attachment|
+
+A result contains id, created, question (nullable), sql, source, attempts, ordered columns, rows as arrays, limited flag, summary and nullable chart with kind and zero-based x and y indices. History entries omit the result payload. Questions accept 1–1,000 characters, names 1–100 and SQL 1–24,000. Errors include 404 for missing or foreign resources, 408 for worker timeout, 422 for unsupported queries or resource limits, 429 for saturation and 503 for unavailable Ollama. See [execution rules](sql-playground.md).

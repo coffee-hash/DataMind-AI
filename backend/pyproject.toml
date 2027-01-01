@@ -30,6 +30,7 @@ dependencies = [
  "optuna>=4,<5",
  "torch>=2.8,<3",
  "shap>=0.48,<1",
+ "sqlglot>=27,<35",
 ]
 [dependency-groups]
 dev = [

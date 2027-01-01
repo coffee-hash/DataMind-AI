@@ -17,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import defer
 from starlette.background import BackgroundTask
 
+from app.core.csv import safe_cell
 from app.core.http import Problem
 from app.db.models import Experiment, Prediction, TrainedModel, TrainingJob
 from app.modules.auth.security import DB, Active
@@ -264,12 +265,6 @@ Saved = Annotated[Prediction, Depends(saved)]
 @router.get("/{model_id}/history/{prediction_id}")
 def read(item: Saved):
     return preview(item)
-
-
-def safe_cell(value):
-    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
-        return "'" + value
-    return value
 
 
 @router.get("/{model_id}/history/{prediction_id}/download")

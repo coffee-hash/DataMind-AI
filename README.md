@@ -14,13 +14,14 @@ A local, no-code workspace for tabular data science. The design follows a datase
 - [AutoML Studio](docs/automl.md)
 - [Deep Learning Studio](docs/deep-learning.md)
 - [Prediction Playground and explainability](docs/predictions.md)
+- [SQL Playground and Ollama setup](docs/sql-playground.md)
 - [Model evaluation and optimization](docs/evaluation.md)
 - [Training and inference](docs/ml-workflow.md)
 - [Grounded assistant](docs/ai-architecture.md)
 - [Navigation and interaction](docs/ui-design.md)
 - [Delivery and testing](docs/development-roadmap.md)
 
-## Local development • Phase 11
+## Local development • Phase 12
 
 Use Node 24 with npm, Python 3.12 with uv, and a running PostgreSQL 17 server. These are the versions used for validation. No containers or model credentials are required. Run commands from the repository root unless specified. Keep both development servers local.
 
@@ -155,3 +156,16 @@ Open **AutoML Studio → Deep Learning Studio** on an original dataset version. 
 ### Phase 11 • Prediction Playground
 
 Use the Phase 10 startup commands above with the updated dependency lock and migration. Retrain older models so the supervisor can register artifact checksums. Open a dataset → **Predictions**, or select a model in **Evaluation** and follow **Open Prediction Playground**. See the [walkthrough and interpretation guide](docs/predictions.md) for input formats, download contents, sample limits and privacy considerations.
+
+### Phase 12 • SQL Playground
+
+Update an existing installation and start the two services in separate terminals after setup.
+
+```sh
+(cd backend && uv sync --locked && uv run alembic upgrade head)
+(cd frontend && npm ci)
+(cd backend && uv run uvicorn app.main:create_app --factory --port 8018 --no-access-log)
+(cd frontend && API_ORIGIN=http://127.0.0.1:8018 npm run dev)
+```
+
+Open **Dataset Hub → dataset → SQL Playground** and try **Count missing values by column**. The default offline mode supports a limited grammar. For LLM generation, configure Ollama as described in the [SQL guide](docs/sql-playground.md).

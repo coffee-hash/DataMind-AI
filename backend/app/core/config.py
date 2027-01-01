@@ -1,5 +1,6 @@
 from pathlib import Path
 from secrets import token_urlsafe
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
@@ -19,10 +20,14 @@ class Settings(BaseSettings):
     web_origin: str = "http://localhost:3000"
     access_minutes: int = Field(default=10, ge=1, le=30)
     storage_root: Path = Path("./storage")
+    sql_provider: Literal["offline", "ollama"] = "offline"
+    ollama_origin: str = "http://127.0.0.1:11434"
+    ollama_model: str = Field(default="qwen2.5-coder:7b", min_length=1, max_length=100)
+    sql_timeout_seconds: int = Field(default=12, ge=2, le=30)
     upload_limit_mb: int = Field(default=100, ge=1, le=100)
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
-    @field_validator("web_origin", "cors_origins")
+    @field_validator("web_origin", "cors_origins", "ollama_origin")
     @classmethod
     def validate_origins(cls, value):
         for origin in [value] if isinstance(value, str) else value:

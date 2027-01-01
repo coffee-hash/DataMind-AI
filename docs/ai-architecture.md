@@ -10,3 +10,7 @@ Use an optional LangChain orchestration layer over typed retrieval and aggregate
 6. Store the answer and citations with the job. On missing evidence ask for clarification. On timeout, provider failure or disabled AI show an actionable state while manual exploration stays available. Remove collections, caches and message history on purge.
 
 Evaluate retrieval recall on curated questions, exact aggregate agreement, citation validity, abstentions, prompt injection and cross-user canaries. Use deterministic provider doubles in tests and a separate opt-in local end-to-end check. Never record prompts in telemetry.
+
+## Phase 12 • Natural language SQL
+
+The [SQL Playground](sql-playground.md) is a separate version-scoped workflow. It uses configurable Ollama generation or offline templates, SQLGlot validation and compilation, and one-use restricted DuckDB workers. Computed results and the query AST supply the explanation. The retrieval and citation architecture above remains planned.

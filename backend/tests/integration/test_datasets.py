@@ -663,3 +663,75 @@ def test_prediction_playground(client, tmp_path):
     workspace(c, "other-user@example.com")
     for url in [root, path + "/schema", saved, saved + "/download", path + "/download"]:
         assert c.get(url).status_code == 404
+
+
+def test_sql_playground(client, monkeypatch):
+    from app.modules.analytics import routes
+
+    c = client
+    base = workspace(c)
+    raw = b"Product,Revenue,Department,Salary,OrderDate,Sales,Customer,Purchase Value\nA,5,HR,10,2025-01-01,3,Sam,5\nB,2,IT,40,2025-02-01,8,Lee,3\nA,6,HR,20,2025-01-05,4,Lee,4\nB,1,IT,,2025-02-04,1,Sam,1"
+    _, v = paths(base, ok(upload(c, base, raw)))
+    path = v + "/analytics"
+    assert ok(c.get(path))["history"] == []
+
+    def ask(q):
+        return ok(c.post(path + "/ask", json={"question": q}))
+
+    ranked = ask("Show the top 10 products by revenue.")
+    assert ranked["rows"] == [["A", 11], ["B", 3]] and ranked["chart"]["kind"] == "bar"
+    assert ask("Calculate average salary by department.")["rows"] == [
+        ["HR", 15],
+        ["IT", 40],
+    ]
+    trend = ask("Show monthly sales trends.")
+    assert trend["chart"]["kind"] == "line" and [r[1] for r in trend["rows"]] == [7, 9]
+    assert ask("Find customers with the highest purchase value.")["rows"] == [
+        ["Lee", 7],
+        ["Sam", 6],
+    ]
+    missing = ask("Count missing values by column.")
+    assert missing["rows"] == [[0, 0, 0, 1, 0, 0, 0, 0]]
+    sql = {
+        "sql": "SELECT product, sum(revenue) AS total FROM dataset WHERE salary IS NOT NULL GROUP BY product ORDER BY total DESC"
+    }
+    checked = ok(c.post(path + "/validate", json=sql))
+    result = ok(c.post(path + "/run", json=checked))
+    assert result["rows"] == [["A", 11], ["B", 2]] and "11" in result["summary"]
+    item = ok(c.post(path + "/saved", json={**checked, "name": "ranked"}))
+    assert ok(c.get(path))["saved"] == [item]
+    saved = path + "/saved/" + item["id"]
+    history = path + "/history/" + result["id"]
+    assert ok(c.get(history)) == result
+    assert "A,11" in c.get(history + "/download").text
+    for endpoint in ["/run", "/validate"]:
+        assert (
+            c.post(path + endpoint, json={"sql": "select * from users"}).status_code
+            == 422
+        )
+    assert len(ok(c.get(path))["history"]) == 6
+    monkeypatch.setattr(c.app.state.settings, "sql_provider", "ollama")
+    calls = []
+
+    def generate(settings, question, columns, previous):
+        calls.append(previous)
+        return (
+            "SELECT count(*) FROM dataset" if len(calls) == 2 else "DELETE FROM dataset"
+        )
+
+    monkeypatch.setattr(routes, "ollama", generate)
+    corrected = ask("How many rows?")
+    assert (
+        corrected["attempts"] == 2 and corrected["rows"] == [[4]] and calls[1]["reason"]
+    )
+    assert c.post(path + "/ask", json={"question": "unsupported"}).status_code == 422
+    assert len(calls) == 4
+    sibling = new_project(c, "Other")
+    _, v2 = paths(sibling, ok(upload(c, sibling, raw)))
+    assert c.get(history.replace(v, v2)).status_code == 404
+    assert c.delete(saved.replace(v, v2)).status_code == 404
+    assert ok(c.delete(saved))["removed"]
+    workspace(c, "other@example.com")
+    for url in [path, history, history + "/download"]:
+        assert c.get(url).status_code == 404
+    assert c.post(path + "/run", json=sql).status_code == 404
