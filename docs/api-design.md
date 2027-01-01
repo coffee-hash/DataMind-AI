@@ -53,13 +53,12 @@ Below, P means /projects/{project_id}. Require the session cookie and X-CSRF-Tok
 |POST P/runs/{id}/finalize|candidate_id|Job producing model|
 |POST P/models/{id}/predictions|one of row object or version_id|Job|
 |POST P/models/{id}/explanations|prediction_id and row_index for local, or scope global|Job|
-|POST P/reports|version_id, analysis_ids, model_ids, sections|Job|
 |GET P/{collection} and P/{collection}/{id}|list parameters or none|list or single public resource|
-|GET P/{collection}/{id}/download|predictions or reports only|CSV or HTML attachment|
+|GET P/{collection}/{id}/download|predictions only|CSV or HTML attachment|
 |POST P/jobs/{id}/cancel|none|202 current Job|
 |POST P/jobs/{id}/retry|none|new Job|
 
-Planned read collections are jobs, analyses, runs, models, predictions, explanations and reports. Return dictionary fields from the schema excluding storage keys, lease, internal input, collection names and secrets. Add bounded inline prediction values, explanation summaries or report preview as appropriate. For future asynchronous purge only, allow the initiating owner to read progress during deletion. A 404 after deletion requires a project list refresh.
+Planned read collections are jobs, analyses, runs, models, predictions and explanations. Return dictionary fields from the schema excluding storage keys, lease, internal input, collection names and secrets. Add bounded inline prediction values, explanation summaries or report preview as appropriate. For future asynchronous purge only, allow the initiating owner to read progress during deletion. A 404 after deletion requires a project list refresh.
 
 Dataset endpoints return synchronously. Saved is {id, version_id, number}. To append, supply dataset_id from the same project. For Excel or SQLite, first omit selection, then repeat the upload with the exact selected name. A version includes id, number, created_at, source, filename, options, row_count, column_count, original_bytes, parquet_bytes and sha256. Generated and library versions have no original file. Row queries accept a zero-based offset and column indices for sort and column. Limit defaults to 25 and cannot exceed 100. Use op contains, equals, gt, lt or missing. See [limits and source conventions](dataset-hub.md). See [preprocessing](preprocessing.md) for the recipe vocabulary and request examples. See [exploration](exploration.md) for chart specifications and statistical conventions. Asynchronous analysis, model and job contracts below the dataset routes are planned.
 
@@ -202,3 +201,18 @@ Use the authenticated version base `/api/v1/projects/{project_id}/datasets/{data
 |POST /{cid}/messages/{mid}/confirm|{"confirm":true}|New job UUID in job|
 
 Titles accept 1–100 characters and questions 1–1,000. Each stream line contains event and data. Status events report work in progress, delta events contain verified text fragments and complete carries the persisted structured message. An error event terminates a failed stream. Authorization or validation failures before streaming return the normal API error format. Stored messages have id, role, content, tool, status and job. Assistant replies add provider, sources, nullable table, plan and sql. Sources include key, title and excerpt. The table follows the SQL columns, rows and chart format. Only the latest pending training proposal can be confirmed. Replays and stale proposals return 409. See the [assistant contract](ai-architecture.md).
+
+## Phase 14 reports
+
+All routes below are relative to `/api/v1/projects/{project_id}/reports`. Session authentication and ownership apply to every operation. Mutations also require CSRF proof.
+
+|Method and suffix|Input|Response|
+|---|---|---|
+|GET base|None|templates, sections, versions, successful models and saved history|
+|POST /preview|title, template, sections (keys), versions (UUIDs), optional models (UUIDs), summary and ai_summary|NDJSON lines with event and data. Progress carries stage and percent. Complete returns id, saved and document. Error carries a message.|
+|POST /{id}/save|None|Same snapshot marked saved|
+|GET /{id}|None|id, saved and document|
+|GET /{id}/download/{ext}|pdf, html, xlsx, csv or ipynb|Attachment for a saved snapshot|
+|DELETE /{id}|None|deleted boolean|
+
+Use the keys and template names returned by GET. Invalid selections return 422 and unavailable sources return 404 before streaming. After streaming starts handle terminal errors in the stream. See [report limits](reports.md).

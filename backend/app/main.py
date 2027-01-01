@@ -17,6 +17,7 @@ from app.modules.exploration.routes import router as exploration_router
 from app.modules.predictions.routes import router as prediction_router
 from app.modules.profiling.routes import router as profile_router
 from app.modules.projects.routes import router as projects_router
+from app.modules.reports.routes import router as reports_router
 from app.modules.training.routes import router as training_router
 from app.storage.layout import prepare_storage
 
@@ -67,4 +68,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(prediction_router, prefix="/api/v1")
     app.include_router(analytics_router, prefix="/api/v1")
     app.include_router(assistant_router, prefix="/api/v1")
+    app.include_router(reports_router, prefix="/api/v1")
     return app

@@ -18,10 +18,13 @@ A local, no-code workspace for tabular data science. The design follows a datase
 - [Model evaluation and optimization](docs/evaluation.md)
 - [Training and inference](docs/ml-workflow.md)
 - [Grounded assistant](docs/ai-architecture.md)
+- [Project reports and export formats](docs/reports.md)
 - [Navigation and interaction](docs/ui-design.md)
 - [Delivery and testing](docs/development-roadmap.md)
 
-## Local development • Phase 13
+## Local development • Phase 14
+
+The Next.js frontend uses JavaScript, JSX for React components and ES modules for configuration. Path aliases live in frontend/jsconfig.json. Use JavaScript for new features and tests. Runtime API validation uses Zod.
 
 Use Node 24 with npm, Python 3.12 with uv, and a running PostgreSQL 17 server. These are the versions used for validation. No containers or model credentials are required. Run commands from the repository root unless specified. Keep both development servers local.
 
@@ -90,7 +93,7 @@ Both should return status ok. The second performs SELECT 1. If the first fails, 
 
 ```sh
 (cd backend && uv run ruff check && uv run ruff format --check && uv run pytest -q && uv run alembic check)
-(cd frontend && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build)
+(cd frontend && npm run lint && npm run format:check && npm test && npm run build)
 ```
 
 The configured PostgreSQL test skips when no .env or DATABASE_URL exists. A full check requires the database. Identity tests create and drop a unique PostgreSQL schema. The configured role needs CREATE on the database. Browser tests register real randomized accounts and create projects and reset emails. Run against a disposable local database. To use one, create a separate database owned by the application role, export its DATABASE_URL in the API terminal, then run migrations and launch both services as above. Set TEST_OUTBOX to the matching absolute outbox path in the frontend terminal if using custom storage.
@@ -107,7 +110,7 @@ Alternatively set CHROMIUM_PATH to an installed Chromium executable and skip the
 
 ## Dataset Hub
 
-With PostgreSQL running, follow the setup commands above to sync the new Python dependencies and apply migrations through 8081e152a587. The ingestion subprocess requires Linux resource limits. No separate worker service is needed. Open a project and choose **Open datasets** for upload, the sample library or synthetic generation. Read the [Dataset Hub guide](docs/dataset-hub.md) for file requirements, versioning, the optional licensed import script and resource limits. The deployment is local. Set UPLOAD_LIMIT_MB in backend/.env to reduce the default 100 MiB upload limit. The Playwright suite includes dataset writes and downloads, so use disposable test storage.
+With PostgreSQL running, follow the setup commands above to sync the new Python dependencies and apply migrations through the current head. The ingestion subprocess requires Linux resource limits. No separate worker service is needed. Open a project and choose **Open datasets** for upload, the sample library or synthetic generation. Read the [Dataset Hub guide](docs/dataset-hub.md) for file requirements, versioning, the optional licensed import script and resource limits. The deployment is local. Set UPLOAD_LIMIT_MB in backend/.env to reduce the default 100 MiB upload limit. The Playwright suite includes dataset writes and downloads, so use disposable test storage.
 
 ## Data quality
 
@@ -182,3 +185,7 @@ On an existing installation, update dependencies and apply the migration. Run th
 ```
 
 Open **Dataset Hub → dataset → AI assistant** and ask “What problems exist in my dataset?” The default guided offline mode uses local Sentence Transformers and ChromaDB. See the [assistant guide](docs/ai-architecture.md) for local Ollama generation, optional pretrained embeddings, evidence and training confirmation.
+
+## Project reports
+
+Update an existing installation with `(cd backend && uv sync --locked && uv run alembic upgrade head)` and `(cd frontend && npm ci)`. Restart both services. Open a project, choose **Open reports**, select dataset versions and optional models, then preview and save. Download PDF, HTML, Excel, CSV tables or a Jupyter notebook from the saved report. The [report guide](docs/reports.md) explains what each export contains and how source deletion affects history.

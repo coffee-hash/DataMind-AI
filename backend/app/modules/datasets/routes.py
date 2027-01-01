@@ -6,10 +6,10 @@ from uuid import UUID
 from fastapi import APIRouter, Header, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.core.http import Problem
-from app.db.models import Dataset, DatasetColumn, DatasetVersion
+from app.db.models import Dataset, DatasetColumn, DatasetVersion, Report, ReportSource
 from app.engines.tabular.generate import SAMPLES
 from app.engines.tabular.preview import Filters, preview
 from app.modules.auth.security import DB, Active
@@ -201,6 +201,15 @@ def remove(
 ):
     project(db, active.user_id, project_id, lock=True)
     item = scoped(db, project_id, dataset_id)
+    # Remove snapshots containing any version of the deleted dataset.
+    affected = (
+        select(ReportSource.report_id)
+        .join(DatasetVersion)
+        .where(DatasetVersion.dataset_id == item.id)
+    )
+    db.execute(
+        delete(Report).where(Report.project_id == project_id, Report.id.in_(affected))
+    )
     delete_tree(
         db,
         item,

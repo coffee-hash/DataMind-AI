@@ -28,12 +28,13 @@ Target PostgreSQL 17. This is the migration plan. Phase 3 implements users, sess
 |conversations|version_id → dataset_versions, title, updated_at|index version_id|
 |messages|conversation_id → conversations, sequence, role, content, evidence JSON|index conversation_id, unique (conversation_id,sequence)|
 |ai_tool_runs|message_id → messages, name, arguments JSON, status, job_id? → training_jobs|unique message_id|
-|reports|version_id → dataset_versions, job_id → jobs, manifest JSON, html_key|unique job_id|
+|reports|project_id → projects, title, template, saved boolean, snapshot JSON|index project_id|
+|report_sources|report_id → reports, version_id → dataset_versions|composite PK (report_id,version_id), index version_id, no other fields|
 |audit_events|actor_id → users, action, resource_id?, request_id|(project_id,created_at)|
 
 The dataset ownership FKs use ON DELETE CASCADE. Every version is scoped through its dataset and project. Columns, quality reports, recipe revisions and visualizations inherit that scope through the version. Saved chart settings include local filters and exclude global filters and rendered data. A project lock serializes dashboard changes. Reorders require exactly the current set of card IDs. The profile digest copies the recorded Parquet SHA-256. Rescoring preserves the report creation time. Paths derive from owner, project, dataset and version UUIDs. Version numbers start at one and column positions start at zero. A project row lock serializes publication and deletion. The stored SHA-256 covers normalized Parquet. Only uploads have original bytes and a filename. Each recipe revision records its source version and Parquet digest. A cleaned version keeps parent and recipe UUIDs in options. They record lineage and never confer access. All three records belong to the same dataset.
 
-Future tables for general jobs and reporting include project_id → projects.id with ON DELETE CASCADE, UNIQUE(project_id,id) and a listing index (project_id,created_at,id). Each arrow between scoped tables is a composite FK (project_id,field) → (project_id,id). Add project scope keys to referenced tables when introducing these composite FKs. Add B-tree indexes on referencing FK columns where no existing index has the same leading keys. Global unique job IDs on outputs enforce one output per operation of that type. Do not index JSON without query evidence.
+Future tables for general jobs include project_id → projects.id with ON DELETE CASCADE, UNIQUE(project_id,id) and a listing index (project_id,created_at,id). Each arrow between scoped tables is a composite FK (project_id,field) → (project_id,id). Add project scope keys to referenced tables when introducing these composite FKs. Add B-tree indexes on referencing FK columns where no existing index has the same leading keys. Global unique job IDs on outputs enforce one output per operation of that type. Do not index JSON without query evidence.
 
 Sessions and password reset tokens cascade on user deletion. Use NO ACTION for remaining FKs. Disable users and revoke sessions before purging projects. Restrict deletion of referenced versions. Validate job kinds and states against fixed enums and message role against user or assistant. Validate opaque references in job inputs, report snapshots and citations within scope at write and use. They are provenance, never authority. Training records include failed candidates. Only the validation winner receives a test metric per experiment.
 
@@ -68,7 +69,9 @@ erDiagram
   conversations ||--o{ messages : holds
   messages ||--o| ai_tool_runs : records
   training_jobs o|--o{ ai_tool_runs : fulfills
-  dataset_versions ||--o{ reports : documents
+  projects ||--o{ reports : owns
+  reports ||--|{ report_sources : includes
+  dataset_versions ||--o{ report_sources : supplies
 ```
 
 Phase 9 creates a new experiment and job per comparison. The configuration records the source training job UUID and budget. Each successful candidate has a validation objective in model_metrics. The trained_models report contains the complete metric map, timing, size, settings, fold scores and bounded diagnostics. The selection is a job-scoped UUID checked by the service to avoid a cyclic cascade. No test metric is written for a comparison. Removing the source dataset removes the evaluation records through the existing cascade.
@@ -80,3 +83,5 @@ Revision 681d440ba2fa adds nullable trained_models.checksums and predictions wit
 Revision 39fe1242149d adds query_runs and saved_queries with UUID primary keys, creation timestamps and indexed version foreign keys with cascade deletion. The history payload contains bounded result snapshots. Saved statements are independent of run history.
 
 Revision 0660d82774fc adds conversations, messages and ai_tool_runs. A conversation belongs to an immutable version and inherits its project owner. Messages use sequential positions for stable pagination. A user turn and assistant reply are committed with the corresponding typed tool record. Evidence stores source excerpts, provider, bounded chart and table data, validated SQL and any proposed training plan. Conversation and message ownership foreign keys cascade. The training job reference uses ON DELETE SET NULL. Chroma collections are transient and reconstructed from current version evidence.
+
+Phase 14 migration ea459ad23ff7 adds reports and report_sources. Both link keys and the project FK cascade on deletion. Publication verifies all sources under the project lock. Dataset deletion removes every linked snapshot under that same lock, including multi-source reports. Drafts and saved reports share a snapshot format. Saving changes only the saved flag.

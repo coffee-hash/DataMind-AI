@@ -482,8 +482,17 @@ def test_training(client, tmp_path):
     chosen = details["results"][0]["id"]
     assert ok(c.post(review + "/select/" + chosen))["selected"] == chosen
     assert ok(c.get(review))["selected"] == chosen
+    reports = base.removesuffix("/datasets") + "/reports"
+    draft = make_preview(
+        c, reports, version.split("/")[-1], [m["id"] for m in details["results"]]
+    )
+    assert "optimization" in {s["key"] for s in draft["document"]["sections"]}
+    report_url = reports + "/" + draft["id"]
+    ok(c.post(report_url + "/save"))
+    assert c.get(report_url + "/download/pdf").content.startswith(b"%PDF")
     workspace(c, "other@example.com")
     assert c.get(review).status_code == 404
+    assert c.get(report_url + "/download/pdf").status_code == 404
     assert c.post(job + "/evaluate", json={}).status_code == 404
     assert c.post(review + "/select/" + chosen).status_code == 404
     assert c.get(job).status_code == 404
@@ -520,6 +529,13 @@ def test_neural_worker(client, tmp_path):
     assert len(record["results"]) == 3
     assert all("test" not in r for r in record["results"])
     model = next(r for r in record["results"] if r["algorithm"] == "ANN")
+    draft = make_preview(
+        c,
+        base.removesuffix("/datasets") + "/reports",
+        version.split("/")[-1],
+        [model["id"]],
+    )
+    assert "neural" in {s["key"] for s in draft["document"]["sections"]}
     assert ok(c.post(job + "/select/" + model["id"]))["selected"] == model["id"]
     url = version + "/predictions/" + model["id"] + "/run"
     row = ok(c.post(url, json={"row": {"x": 7}}))["rows"][0]
@@ -650,6 +666,15 @@ def test_prediction_playground(client, tmp_path):
     assert analysis["changed"] == ["x"] and analysis["scores"] == [1, 0]
     assert analysis["method"].startswith("SHAP"), analysis["method"]
     assert analysis["permutation"] and analysis["partial"]
+    reports = base.removesuffix("/datasets") + "/reports"
+    draft = make_preview(c, reports, version.split("/")[-1], [path.split("/")[-1]])
+    assert {
+        "explanations",
+        "predictions",
+        "experiments",
+        "selection",
+        "comparison",
+    } <= {s["key"] for s in draft["document"]["sections"]}
     with zipfile.ZipFile(io.BytesIO(c.get(path + "/download").content)) as archive:
         assert (
             json.loads(archive.read("metadata.json"))["configuration"]["features"]
@@ -839,3 +864,70 @@ def test_assistant(client):
     workspace(c, "another@example.com")
     for url in [path, chat, empty]:
         assert c.get(url).status_code == 404
+
+
+def make_preview(c, reports, vid, models):
+    import json
+
+    options = ok(c.get(reports))
+    spec = {
+        "template": "Academic project report",
+        "versions": [vid],
+        "models": models,
+        "sections": list(options["sections"]),
+        "title": "Review <script>",
+        "summary": "=SUM(1)",
+        "ai_summary": True,
+    }
+    events = [
+        json.loads(line)
+        for line in c.post(reports + "/preview", json=spec).text.splitlines()
+    ]
+    assert events[0]["event"] == "progress" and events[-1]["event"] == "complete", (
+        events
+    )
+    return events[-1]["data"]
+
+
+def test_report_exports(client):
+    import nbformat
+    from openpyxl import load_workbook
+
+    c = client
+    base = workspace(c)
+    reports = base.removesuffix("/datasets") + "/reports"
+    item = ok(upload(c, base, b"category,score\na,3\nb,\nc,12\nd,8\n"))
+    draft = make_preview(c, reports, item["version_id"], [])
+    url = reports + "/" + draft["id"]
+    assert not ok(c.get(reports))["history"]
+    assert "Model comparison" in draft["document"]["skipped"]
+    other = new_project(c, "Other").removesuffix("/datasets") + "/reports"
+    assert (
+        c.post(
+            other + "/preview",
+            json={
+                "title": "x",
+                "template": "Executive summary",
+                "versions": [item["version_id"]],
+                "sections": ["overview"],
+            },
+        ).status_code
+        == 404
+    )
+    assert c.post(other + "/" + draft["id"] + "/save").status_code == 404
+    saved = ok(c.post(url + "/save"))
+    assert saved["document"] == draft["document"] and saved["saved"]
+    assert ok(c.get(reports))["history"][0]["id"] == draft["id"]
+    prefix = url + "/download/"
+    html = c.get(prefix + "html").text
+    assert "&lt;script&gt;" in html and "AI-generated" in html and "data:image" in html
+    assert c.get(prefix + "pdf").content.startswith(b"%PDF")
+    assert "category" in c.get(prefix + "csv").text
+    book = load_workbook(io.BytesIO(c.get(prefix + "xlsx").content))
+    assert book["Visualizations"]._charts
+    assert not any(
+        cell.data_type == "f" for sheet in book for row in sheet for cell in row
+    )
+    nbformat.validate(nbformat.reads(c.get(prefix + "ipynb").text, as_version=4))
+    c.delete(base + "/" + item["id"])
+    assert c.get(url).status_code == 404

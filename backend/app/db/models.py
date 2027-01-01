@@ -235,3 +235,26 @@ class AIToolRun(Record):
     job_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("training_jobs.id", ondelete="SET NULL")
     )
+
+
+class Report(Record):
+    __tablename__ = "reports"
+    project_id: Mapped[UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(160))
+    template: Mapped[str]
+    saved: Mapped[bool] = mapped_column(default=False)
+    snapshot: Mapped[dict] = mapped_column(JSON)
+
+
+class ReportSource(Base):
+    __tablename__ = "report_sources"
+    report_id: Mapped[UUID] = mapped_column(
+        ForeignKey("reports.id", ondelete="CASCADE"), primary_key=True
+    )
+    version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="CASCADE"),
+        primary_key=True,
+        index=True,
+    )

@@ -42,3 +42,7 @@ Open `/projects/[projectId]/datasets/[datasetId]/sql?version=…` from the datas
 ## Phase 13 • AI assistant
 
 The dataset route `/projects/[projectId]/datasets/[datasetId]/assistant?version=…` offers a thread list and chat panel. The provider and embedding mode remain visible. Threads support rename, deletion with confirmation and paginated earlier messages. Responses include expandable evidence and validated SQL, restricted Markdown, interactive tables, inline plots and optional training review. Changing versions remounts the session and scopes all query keys. The [assistant guide](ai-architecture.md) describes supported questions and evidence limits.
+
+## Phase 14 • Project reports
+
+The project sidebar and details page link to `/projects/[projectId]/reports`. Choose a template, edit the summary, select specific versions and optional models, then choose sections. Streamed progress leads to a preview with a linked contents list, tables and Plotly charts. Saving enables exports and adds a history entry. A confirmation dialog protects deletion. See [report behavior](reports.md).

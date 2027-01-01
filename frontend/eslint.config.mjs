@@ -1,4 +1,10 @@
 import { defineConfig } from "eslint/config";
 import next from "eslint-config-next/core-web-vitals";
-import ts from "eslint-config-next/typescript";
-export default defineConfig([...next, ...ts]);
+
+export default defineConfig([
+  ...next,
+  {
+    files: ["**/*.{js,jsx,mjs}"],
+    rules: { "no-undef": "error", "no-unused-vars": "error" },
+  },
+]);

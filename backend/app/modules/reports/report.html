@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+<title>{{doc.title}}</title>
+<style>
+body{max-width:940px;margin:4% auto;padding:0 4%;color:#14304a;font:16px/1.55 system-ui;overflow-wrap:anywhere}
+header{background:#14304a;color:white;padding:6%;border-bottom:6px solid #12ad99}
+h1{font-size:2.5rem;line-height:1.1}h2{margin-top:2em;border-bottom:1px solid #acbfce}
+h3,a{color:#087e77}p{white-space:pre-wrap}table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.87em}
+td,th{text-align:left;padding:.6em}th{background:#14304a;color:white}tr:nth-child(even){background:#edf5f7}img{width:100%}
+@media print{tr,img{break-inside:avoid}h2,h3{break-after:avoid}body{print-color-adjust:exact}}
+</style>
+<header>DATAMIND AI &nbsp; / &nbsp; {{doc.template}}<h1>{{doc.title}}</h1>{{doc.project}} · {{doc.generated}}
+<p>{% for source in doc.sources %}{{source.label}} &nbsp; {% endfor %}</p></header>
+{% for s in doc.sections if s.key!='cover' %}
+<section id="{{s.key}}"><h2>{{s.title}}</h2>
+{% if s.key=='contents' %}
+<ol>{% for part in doc.sections if part.key not in ['contents','cover'] %}<li><a href="#{{part.key}}">{{part.title}}</a></li>{% endfor %}</ol>
+{% else %}
+{% for b in s.blocks %}
+<h3>{{b.label}}</h3><p>{{b.text}}</p>
+{% if b.chart %}<img alt="{{b.label}}" src="data:image/svg+xml;base64,{{svg(b)}}">{% endif %}
+{% if b.columns %}<table><thead><tr>{% for c in b.columns %}<th>{{c}}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in b.rows %}<tr>{% for v in row %}<td>{{display(v)}}</td>{% endfor %}</tr>{% endfor %}</tbody></table>{% endif %}
+{% endfor %}{% endif %}</section>
+{% endfor %}</html>

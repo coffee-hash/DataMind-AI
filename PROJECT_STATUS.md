@@ -232,3 +232,19 @@ Offline templates are the default. Ollama transport and correction tests used co
 ### Limits and decisions
 
 The default local mode uses guided questions and lexical Sentence Transformers embeddings. Live Ollama and pretrained semantic weights were unavailable here. Ollama planning, synthesis, local-only configuration and citation checks were tested using controlled HTTP responses. The server streams verified answer fragments after tool execution. No unverified model tokens go to the browser. Project briefs include the project description and dataset count, with analytical details restricted to the selected version. Model comparisons use the latest completed run. Prediction explanations use the most recent saved inspection. The full report designer and later phases remain unimplemented.
+
+## Phase 14 • Automated reports and JavaScript migration
+
+- Converted all frontend pages, components, utilities, tests and tool configurations to JavaScript, JSX and ES modules. Removed the TypeScript declaration, compiler configuration, direct dependencies and typecheck script. No tracked TypeScript files remain. ESLint checks undefined names and unused variables. API boundaries retain Zod validation.
+- The project [report builder](docs/reports.md) offers four templates, 26 selectable sections, version and model selection, an editable summary with AI attribution, live progress, Plotly previews and saved history. Model comparisons use validation results from the same job. Missing evidence is skipped.
+- PDF, offline HTML, Excel, CSV tables and Jupyter notebooks render from saved snapshots. Migration ea459ad23ff7 adds reports and report_sources. Deleting a source dataset removes linked reports. See [installation and execution](README.md).
+
+### Verification
+
+- All 174 Pytest tests passed with three existing Statsmodels deprecation warnings. Coverage includes cross-project and cross-user isolation, tuned and neural runs, SHAP, snapshot stability and all five formats.
+- Clean npm installation, production build, ESLint, Prettier and 21 Vitest tests passed. All 16 production Chromium tests passed, including preview, PDF download, mobile history and deletion. The development proxy returned PostgreSQL health OK.
+- Ruff lint and formatting, uv lock, Alembic metadata and isolated upgrade, downgrade and re-upgrade passed. Checked documentation links and JSON samples. A two-version export verified applied cleaning steps, SQL findings and page numbering. The two export and tuning integration checks passed again after PDF pagination adjustments.
+
+### Limits
+
+Preview supports up to five versions, twenty models and 3 MB of serialized evidence. Reports use bounded chart series and prediction samples. Notebook cells reproduce captured tables without retraining. The summary editor relies on the author to flag supplied AI interpretations. No external model is called during reporting.
