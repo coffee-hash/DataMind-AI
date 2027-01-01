@@ -735,3 +735,107 @@ def test_sql_playground(client, monkeypatch):
     for url in [path, history, history + "/download"]:
         assert c.get(url).status_code == 404
     assert c.post(path + "/run", json=sql).status_code == 404
+
+
+def test_assistant(client):
+    import json
+
+    from app.db.models import AIToolRun, Message
+
+    c = client
+    base = workspace(c)
+    raw = b"day,Revenue,Label,OrderDate\n" + b"".join(
+        f"{i},{i if i else ''},{i % 2},2025-0{1 + i % 2}-01\n".encode()
+        for i in range(60)
+    )
+    _, v = paths(base, ok(upload(c, base, raw)))
+    path = v + "/assistant"
+    chat = path + "/" + ok(c.post(path, json={"title": "First"}))["id"]
+    assert ok(c.patch(chat, json={"title": "Findings"}))["title"] == "Findings"
+
+    def ask(question, expected="complete"):
+        response = c.post(chat + "/messages", json={"question": question})
+        assert response.status_code == 200
+        events = [json.loads(line) for line in response.text.splitlines()]
+        assert events[-1]["event"] == expected, events[-1]
+        if expected == "complete":
+            assert (
+                "".join(e["data"] for e in events if e["event"] == "delta")
+                == events[-1]["data"]["content"]
+            )
+        return events[-1]["data"]
+
+    assert (
+        ask("What problems exist in my dataset?")["tool"] == "get_data_quality_report"
+    )
+    assert (
+        ask("How should I handle missing values?")["table"]["rows"][0][0] == "Revenue"
+    )
+    assert ask("Statistics for Revenue")["sources"][0]["key"] == "field1"
+    assert "median 30" in ask("And the median?")["content"]
+    dist = ask("Plot its distribution")
+    assert sum(row[1] for row in dist["table"]["rows"]) == 59
+    assert ask("last SQL query result")["status"] == "abstained"
+    ok(
+        c.post(
+            v + "/analytics/run", json={"sql": "SELECT COUNT(*) AS total FROM dataset"}
+        )
+    )
+    assert "total = 60" in ask("last SQL query result")["content"]
+    trend = ask("Show monthly revenue trends")
+    assert (
+        trend["table"]["chart"]["kind"] == "line"
+        and trend["table"]["rows"][0][1] == 870
+    )
+    assert "DATE_TRUNC" in trend["sql"]
+    assert ask("Show that as a chart")["table"] == trend["table"]
+    assert "dataset" in ask("SELECT * FROM users", "error")
+    assert ask("run python code")["status"] == "abstained"
+    assert ask("Which model performed best?")["tool"] == "compare_models"
+    assert ask("Summarize my complete project")["tool"] == "generate_report"
+    draft = ask("Train a model targeting Label")
+    assert draft["status"] == "pending" and draft["plan"]["target"] == "Label"
+    assert ok(c.get(v + "/training"))["jobs"] == []
+    confirm = chat + "/messages/" + draft["id"] + "/confirm"
+    assert c.post(confirm, json={"confirm": False}).status_code == 422
+    assert c.post(confirm, json={"confirm": 1}).status_code == 422
+    jid = ok(c.post(confirm, json={"confirm": True}))["job"]
+    assert c.post(confirm, json={"confirm": True}).status_code == 409
+    with c.websocket_connect(
+        v + "/training/" + jid + "/events", headers={"origin": "http://localhost:3000"}
+    ) as ws:
+        while True:
+            event = ws.receive_json()
+            if event["state"] not in ("running", "queued"):
+                break
+    assert event["state"] == "completed"
+    assert len(ask("Which model performed best?")["table"]["rows"]) == 2
+    assert ask("Why is my model overfitting?")["tool"] == "get_model_metrics"
+    history = ok(c.get(chat))
+    assert history["before"] and len(history["messages"]) == 20
+    assert (
+        ok(c.get(chat, params={"before": history["before"]}))["messages"][0]["role"]
+        == "user"
+    )
+    other = new_project(c, "Elsewhere")
+    _, v2 = paths(other, ok(upload(c, other, raw)))
+    assert c.get(chat.replace(v, v2)).status_code == 404
+    assert (
+        c.post(
+            chat.replace(v, v2) + "/messages", json={"question": "Summary"}
+        ).status_code
+        == 404
+    )
+    _, other_version = paths(
+        base, ok(upload(c, base, b"unrelated\n1\n2\n", dataset_id=v.split("/")[-3]))
+    )
+    assert ok(c.get(other_version + "/assistant"))["items"] == []
+    assert c.get(chat.replace(v, other_version)).status_code == 404
+    empty = path + "/" + ok(c.post(path, json={"title": "Keep"}))["id"]
+    ok(c.delete(chat))
+    with Session(c.app.state.engine) as db:
+        for model in (Message, AIToolRun):
+            assert db.scalar(select(func.count()).select_from(model)) == 0
+    workspace(c, "another@example.com")
+    for url in [path, chat, empty]:
+        assert c.get(url).status_code == 404

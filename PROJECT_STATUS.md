@@ -216,3 +216,19 @@ Models trained before checksum registration require retraining. CSV batches are 
 ### Limits and decisions
 
 Offline templates are the default. Ollama transport and correction tests used controlled responses. A live Ollama service and model were unavailable here. The configured server receives questions and column metadata. Generated SQL can misunderstand intent, so review grouping and measures. The playground supports one dataset version per query, up to 1,000 returned rows and 1 MB of serialized row values. Query snapshots remain until version deletion. The retrieval assistant and later phases have not been implemented.
+
+## Phase 13 • Intelligent data science assistant
+
+- Added a dataset-version chat workspace with multi-turn follow-ups, suggested questions, streaming progress and verified content, expandable references, safe Markdown rendering, searchable and sortable tables, Plotly charts, downloadable project briefs and conversation management. See the [assistant guide](docs/ai-architecture.md) and [installation commands](README.md).
+- LangChain Core documents and prompts, local Sentence Transformers embeddings and isolated ChromaDB collections support retrieval. Each turn rebuilds the index from current project metadata and version-specific analyses. Guided offline and loopback Ollama modes share a validated tool registry. The model selects operations and supporting evidence. Numerical claims come from analytical services.
+- Implemented all twelve requested tools. SQL uses the existing compiler and restricted worker. Data edits are unavailable. Training requires a separate explicit confirmation of the latest proposed plan. Migration 0660d82774fc adds conversations, messages and ai_tool_runs.
+
+### Verification
+
+- The full Pytest suite passed 173 tests with three existing Statsmodels deprecation warnings. The expanded assistant integration test passed after correcting offline recognition of the phrase “last SQL query result”. It verifies refreshed evidence, distinct versions, user and project boundaries, history, SQL rejection, real training, replay protection and deletion.
+- Vitest passed 21 tests. All 15 production Chromium journeys passed. The assistant journey also passed separately and verified a monthly chart, source and SQL inspection, table filtering, follow-up statistics, rename, reload, mobile width and deletion.
+- The production build, ESLint, TypeScript, Prettier, Ruff lint and formatting, dependency lock check and Alembic schema check passed. A separate PostgreSQL database passed upgrade, rollback by one revision and re-upgrade. The local web service reached PostgreSQL through the API.
+
+### Limits and decisions
+
+The default local mode uses guided questions and lexical Sentence Transformers embeddings. Live Ollama and pretrained semantic weights were unavailable here. Ollama planning, synthesis, local-only configuration and citation checks were tested using controlled HTTP responses. The server streams verified answer fragments after tool execution. No unverified model tokens go to the browser. Project briefs include the project description and dataset count, with analytical details restricted to the selected version. Model comparisons use the latest completed run. Prediction explanations use the most recent saved inspection. The full report designer and later phases remain unimplemented.

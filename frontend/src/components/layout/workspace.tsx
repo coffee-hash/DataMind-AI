@@ -36,7 +36,6 @@ const pages = [
 ] as const;
 const modules = [
   ["Models", Boxes],
-  ["AI assistant", MessagesSquare],
   ["Reports", FileText],
   ["Jobs", ListChecks],
 ] as const;
@@ -91,7 +90,8 @@ function Navigation({
             !path.endsWith("/deep") &&
             !path.endsWith("/evaluate") &&
             !path.endsWith("/predict") &&
-            !path.endsWith("/sql")
+            !path.endsWith("/sql") &&
+            !path.endsWith("/assistant")
               ? "page"
               : undefined
           }
@@ -103,7 +103,8 @@ function Navigation({
             !path.endsWith("/deep") &&
             !path.endsWith("/evaluate") &&
             !path.endsWith("/predict") &&
-            !path.endsWith("/sql")
+            !path.endsWith("/sql") &&
+            !path.endsWith("/assistant")
               ? "text-accent bg-blue-500/10"
               : "text-subtle hover:bg-muted")
           }
@@ -216,6 +217,23 @@ function Navigation({
           {!compact && "SQL Playground"}
         </Link>
       )}
+      {dataset && (
+        <Link
+          onClick={onNavigate}
+          href={dataset + "/assistant"}
+          aria-label="AI assistant"
+          aria-current={path.endsWith("/assistant") ? "page" : undefined}
+          className={
+            "flex gap-3 rounded-lg items-center px-3 h-11 " +
+            (path.endsWith("/assistant")
+              ? "text-accent bg-blue-500/10"
+              : "text-subtle hover:bg-muted")
+          }
+        >
+          <MessagesSquare size={19} />
+          {!compact && "AI assistant"}
+        </Link>
+      )}
       {compact ? (
         <hr className="my-4" />
       ) : (
@@ -302,17 +320,19 @@ export function Workspace({ children }: { children: React.ReactNode }) {
             {path.includes("/datasets")
               ? path.endsWith("/deep")
                 ? "Deep Learning"
-                : path.endsWith("/sql")
-                  ? "SQL Playground"
-                  : path.endsWith("/predict")
-                    ? "Predictions"
-                    : path.endsWith("/evaluate")
-                      ? "Evaluation"
-                      : path.endsWith("/train")
-                        ? "AutoML"
-                        : path.endsWith("/explore")
-                          ? "Exploration"
-                          : "Dataset Hub"
+                : path.endsWith("/assistant")
+                  ? "AI assistant"
+                  : path.endsWith("/sql")
+                    ? "SQL Playground"
+                    : path.endsWith("/predict")
+                      ? "Predictions"
+                      : path.endsWith("/evaluate")
+                        ? "Evaluation"
+                        : path.endsWith("/train")
+                          ? "AutoML"
+                          : path.endsWith("/explore")
+                            ? "Exploration"
+                            : "Dataset Hub"
               : pages.find(([, , href]) => path.startsWith(href))?.[0]}
           </span>
           <div className="ml-auto flex items-center gap-2">

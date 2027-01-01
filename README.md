@@ -21,7 +21,7 @@ A local, no-code workspace for tabular data science. The design follows a datase
 - [Navigation and interaction](docs/ui-design.md)
 - [Delivery and testing](docs/development-roadmap.md)
 
-## Local development • Phase 12
+## Local development • Phase 13
 
 Use Node 24 with npm, Python 3.12 with uv, and a running PostgreSQL 17 server. These are the versions used for validation. No containers or model credentials are required. Run commands from the repository root unless specified. Keep both development servers local.
 
@@ -169,3 +169,16 @@ Update an existing installation and start the two services in separate terminals
 ```
 
 Open **Dataset Hub → dataset → SQL Playground** and try **Count missing values by column**. The default offline mode supports a limited grammar. For LLM generation, configure Ollama as described in the [SQL guide](docs/sql-playground.md).
+
+### Phase 13 • Intelligent data science assistant
+
+On an existing installation, update dependencies and apply the migration. Run the last two commands in separate terminals.
+
+```sh
+(cd backend && uv sync --locked && uv run alembic upgrade head)
+(cd frontend && npm ci)
+(cd backend && uv run uvicorn app.main:create_app --factory --port 8018 --no-access-log)
+(cd frontend && API_ORIGIN=http://127.0.0.1:8018 npm run dev)
+```
+
+Open **Dataset Hub → dataset → AI assistant** and ask “What problems exist in my dataset?” The default guided offline mode uses local Sentence Transformers and ChromaDB. See the [assistant guide](docs/ai-architecture.md) for local Ollama generation, optional pretrained embeddings, evidence and training confirmation.

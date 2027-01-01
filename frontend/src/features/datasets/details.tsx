@@ -476,6 +476,9 @@ function Dataset({ preview }: { preview: boolean }) {
           </Link>
         </Button>
         <Button variant="outline" asChild>
+          <Link href={path + "/assistant?version=" + v.id}>AI assistant</Link>
+        </Button>
+        <Button variant="outline" asChild>
           <Link href={path + "/sql?version=" + v.id}>SQL Playground</Link>
         </Button>
         <Button variant="outline" asChild>

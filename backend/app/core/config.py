@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     web_origin: str = "http://localhost:3000"
     access_minutes: int = Field(default=10, ge=1, le=30)
     storage_root: Path = Path("./storage")
+    assistant_provider: Literal["offline", "ollama"] = "offline"
+    assistant_embeddings: Path | None = None
     sql_provider: Literal["offline", "ollama"] = "offline"
     ollama_origin: str = "http://127.0.0.1:11434"
     ollama_model: str = Field(default="qwen2.5-coder:7b", min_length=1, max_length=100)

@@ -16,10 +16,11 @@ Deliver in order. Each phase ends with a runnable check where applicable, update
 |10|PyTorch training (F06)|Tiny CPU fits, checkpoint reload, cancellation and parity|
 |11|Prediction and explanation (F07)|Reload parity, incompatible schema and attribution checks|
 |12|[Natural language SQL analytics](sql-playground.md) (F08a)|AST enforcement, scoped DuckDB, result accuracy, saved queries and CSV|
-|13|Reports (F09)|Self-contained safe export and reproducible provenance|
-|14|Hardening (N01–06)|Accessibility, recovery, load and complete user journey|
+|13|[Dataset assistant](ai-architecture.md) (F08)|Scoped retrieval, grounded streaming, tool validation, explicit training confirmation|
+|Planned|Reports (F09)|Self-contained safe export and reproducible provenance|
+|Planned|Hardening (N01–06)|Accessibility, recovery, load and complete user journey|
 
-The Phase 5 brief prioritizes [data quality](profiling.md). Durable job execution (F10) remains a prerequisite for long-running work. Schedule it before operations that need cancellation or recovery and verify lease recovery, concurrent claims, WebSocket authorization and polling. Phases 5–7 use the bounded synchronous import worker. The Phase 7 brief prioritizes the [exploration studio](exploration.md). Phase 8 adds [classical training](automl.md) with one supervised local process and persisted progress. Phase 9 adds [validation reports, tuning and model selection](evaluation.md). Phase 10 adds [PyTorch networks and early stopping](deep-learning.md) on the same evaluation folds. Phase 11 adds [verified model inference and explainability](predictions.md). The Phase 12 brief prioritizes SQL analytics. The grounded retrieval assistant, general-purpose editing and durable job queues remain planned.
+The Phase 5 brief prioritizes [data quality](profiling.md). Durable job execution (F10) remains a prerequisite for long-running work. Schedule it before operations that need cancellation or recovery and verify lease recovery, concurrent claims, WebSocket authorization and polling. Phases 5–7 use the bounded synchronous import worker. The Phase 7 brief prioritizes the [exploration studio](exploration.md). Phase 8 adds [classical training](automl.md) with one supervised local process and persisted progress. Phase 9 adds [validation reports, tuning and model selection](evaluation.md). Phase 10 adds [PyTorch networks and early stopping](deep-learning.md) on the same evaluation folds. Phase 11 adds [verified model inference and explainability](predictions.md). The Phase 12 brief prioritizes SQL analytics. Phase 13 adds the grounded assistant and project briefs. General-purpose editing, durable job queues and the full report designer remain planned.
 
 ## Test strategy
 

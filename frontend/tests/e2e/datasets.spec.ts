@@ -520,3 +520,63 @@ test("SQL Playground runs scoped English questions, edits, saves and exports", a
     .poll(() => page.evaluate(() => document.body.scrollWidth))
     .toBeLessThanOrEqual(390);
 });
+
+test("Assistant grounds a thread, follows up and manages history", async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(180000);
+  await openHub(page, baseURL!);
+  await page.getByRole("link", { name: /Upload dataset/ }).click();
+  await page.getByLabel("Choose dataset file").setInputFiles({
+    name: "sales.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "OrderDate,Revenue,City\n2025-01-01,7,A\n2025-02-01,10,B\n2025-01-02,9,A\n2025-02-03,,B",
+    ),
+  });
+  await page.getByRole("button", { name: "Import dataset" }).click();
+  await page.getByRole("link", { name: "AI assistant" }).last().click();
+  const send = async (q: string) => {
+    await page.getByLabel("Message assistant").fill(q);
+    await page.getByRole("button", { name: "Send message" }).click();
+  };
+  await send("Show monthly revenue trends");
+  await expect(page.locator("tbody tr").first()).toContainText("16", {
+    timeout: 90000,
+  });
+  await expect(page.locator(".js-plotly-plot").first()).toBeVisible();
+  await page.getByText("Validated SQL", { exact: true }).click();
+  await expect(page.locator("pre").first()).toContainText("DATE_TRUNC");
+  await page
+    .getByText(/Sources ·/)
+    .first()
+    .click();
+  await expect(page.getByText(/v1 · Dataset schema/)).toBeVisible();
+  await page.getByLabel("Filter table").fill("2025-02");
+  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await send("Statistics for Revenue");
+  await expect(page.getByText(/median 9/).first()).toBeVisible({
+    timeout: 30000,
+  });
+  await send("And the mean?");
+  await expect(page.getByRole("article")).toHaveCount(3, { timeout: 30000 });
+  await page.getByRole("button", { name: "Rename conversation" }).click();
+  await page.getByLabel("Conversation title").fill("Revenue review");
+  await page.getByRole("button", { name: "Save name" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Revenue review" }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Revenue review" }).click();
+  await expect(page.getByRole("article")).toHaveCount(3);
+  await page.setViewportSize({ width: 390, height: 850 });
+  await expect
+    .poll(() => page.evaluate(() => document.body.scrollWidth))
+    .toBeLessThanOrEqual(390);
+  await page.getByRole("button", { name: "Delete conversation" }).click();
+  await page.getByRole("button", { name: "Delete permanently" }).click();
+  await expect(
+    page.getByText("Ask a question to start a conversation."),
+  ).toBeVisible();
+});

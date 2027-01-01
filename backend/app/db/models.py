@@ -199,3 +199,39 @@ class SavedQuery(Record):
     )
     name: Mapped[str]
     sql: Mapped[str]
+
+
+class Conversation(Record):
+    __tablename__ = "conversations"
+    version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("dataset_versions.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(100))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Message(Record):
+    __tablename__ = "messages"
+    conversation_id: Mapped[UUID] = mapped_column(
+        ForeignKey("conversations.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str] = mapped_column(String(12))
+    content: Mapped[str]
+    evidence: Mapped[dict] = mapped_column(JSON)
+    sequence: Mapped[int]
+    __table_args__ = (UniqueConstraint("conversation_id", "sequence"),)
+
+
+class AIToolRun(Record):
+    __tablename__ = "ai_tool_runs"
+    message_id: Mapped[UUID] = mapped_column(
+        ForeignKey("messages.id", ondelete="CASCADE"), unique=True
+    )
+    name: Mapped[str]
+    arguments: Mapped[dict] = mapped_column(JSON)
+    status: Mapped[str]
+    job_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("training_jobs.id", ondelete="SET NULL")
+    )

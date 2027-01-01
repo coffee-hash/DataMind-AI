@@ -25,11 +25,13 @@ async function send(
   signal?: AbortSignal,
 ) {
   const timeout = AbortSignal.timeout(
-    path.endsWith("/analytics/ask")
-      ? 100000
-      : path.includes("/datasets")
-        ? 45000
-        : 8000,
+    path.endsWith("/messages")
+      ? 180000
+      : path.endsWith("/analytics/ask")
+        ? 100000
+        : path.includes("/datasets")
+          ? 45000
+          : 8000,
   );
   try {
     return await fetch("/api/v1" + path, {
@@ -160,4 +162,28 @@ export function apiGet<T>(
   signal?: AbortSignal,
 ) {
   return api(path, schema, "GET", undefined, signal);
+}
+
+export async function postStream(
+  path: string,
+  body: unknown,
+  onEvent: (event: unknown) => void,
+) {
+  const response = await authorized(path, () => send(path, "POST", body));
+  if (!response.body) throw Error("Response stream unavailable");
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      const lines = buffer.split("\n");
+      buffer = lines.pop()!;
+      for (const line of lines) if (line) onEvent(JSON.parse(line));
+    }
+    if (buffer.trim()) throw Error("Incomplete response");
+  } finally {
+    await reader.cancel();
+  }
 }

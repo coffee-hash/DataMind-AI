@@ -38,3 +38,7 @@ The dataset route `/projects/[projectId]/datasets/[datasetId]/predict` accepts v
 ## Phase 12 • SQL Playground
 
 Open `/projects/[projectId]/datasets/[datasetId]/sql?version=…` from the dataset navigation or preview. The [SQL workspace](sql-playground.md) shows schema search, field insertion, saved statements and history alongside question input, provider status and an editable query. The result pane shows the executed statement, computed summary, paginated table, CSV download and applicable charts. Changing versions clears editor and result state.
+
+## Phase 13 • AI assistant
+
+The dataset route `/projects/[projectId]/datasets/[datasetId]/assistant?version=…` offers a thread list and chat panel. The provider and embedding mode remain visible. Threads support rename, deletion with confirmation and paginated earlier messages. Responses include expandable evidence and validated SQL, restricted Markdown, interactive tables, inline plots and optional training review. Changing versions remounts the session and scopes all query keys. The [assistant guide](ai-architecture.md) describes supported questions and evidence limits.

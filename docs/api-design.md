@@ -53,19 +53,15 @@ Below, P means /projects/{project_id}. Require the session cookie and X-CSRF-Tok
 |POST P/runs/{id}/finalize|candidate_id|Job producing model|
 |POST P/models/{id}/predictions|one of row object or version_id|Job|
 |POST P/models/{id}/explanations|prediction_id and row_index for local, or scope global|Job|
-|POST P/indexes|version_id|Job|
-|POST P/threads|index_id, title|201 id, index_id, title|
-|POST P/threads/{id}/messages|question (1–2000 chars)|Job producing answer|
-|GET P/threads/{id}/messages|list parameters|list of {id,role,body,citations}|
 |POST P/reports|version_id, analysis_ids, model_ids, sections|Job|
 |GET P/{collection} and P/{collection}/{id}|list parameters or none|list or single public resource|
 |GET P/{collection}/{id}/download|predictions or reports only|CSV or HTML attachment|
 |POST P/jobs/{id}/cancel|none|202 current Job|
 |POST P/jobs/{id}/retry|none|new Job|
 
-Planned read collections are jobs, analyses, runs, models, predictions, explanations, indexes, threads and reports. Return dictionary fields from the schema excluding storage keys, lease, internal input, collection names and secrets. Add bounded inline prediction values, explanation summaries or report preview as appropriate. For future asynchronous purge only, allow the initiating owner to read progress during deletion. A 404 after deletion requires a project list refresh.
+Planned read collections are jobs, analyses, runs, models, predictions, explanations and reports. Return dictionary fields from the schema excluding storage keys, lease, internal input, collection names and secrets. Add bounded inline prediction values, explanation summaries or report preview as appropriate. For future asynchronous purge only, allow the initiating owner to read progress during deletion. A 404 after deletion requires a project list refresh.
 
-Dataset endpoints return synchronously. Saved is {id, version_id, number}. To append, supply dataset_id from the same project. For Excel or SQLite, first omit selection, then repeat the upload with the exact selected name. A version includes id, number, created_at, source, filename, options, row_count, column_count, original_bytes, parquet_bytes and sha256. Generated and library versions have no original file. Row queries accept a zero-based offset and column indices for sort and column. Limit defaults to 25 and cannot exceed 100. Use op contains, equals, gt, lt or missing. See [limits and source conventions](dataset-hub.md). See [preprocessing](preprocessing.md) for the recipe vocabulary and request examples. See [exploration](exploration.md) for chart specifications and statistical conventions. Asynchronous analysis, model, assistant and job contracts below the dataset routes are planned.
+Dataset endpoints return synchronously. Saved is {id, version_id, number}. To append, supply dataset_id from the same project. For Excel or SQLite, first omit selection, then repeat the upload with the exact selected name. A version includes id, number, created_at, source, filename, options, row_count, column_count, original_bytes, parquet_bytes and sha256. Generated and library versions have no original file. Row queries accept a zero-based offset and column indices for sort and column. Limit defaults to 25 and cannot exceed 100. Use op contains, equals, gt, lt or missing. See [limits and source conventions](dataset-hub.md). See [preprocessing](preprocessing.md) for the recipe vocabulary and request examples. See [exploration](exploration.md) for chart specifications and statistical conventions. Asynchronous analysis, model and job contracts below the dataset routes are planned.
 
 Example training body with illustrative user-selected fields:
 
@@ -190,3 +186,19 @@ The authenticated base path is `/api/v1/projects/{project_id}/datasets/{dataset_
 |GET /history/{id}/download|None|Bounded CSV attachment|
 
 A result contains id, created, question (nullable), sql, source, attempts, ordered columns, rows as arrays, limited flag, summary and nullable chart with kind and zero-based x and y indices. History entries omit the result payload. Questions accept 1–1,000 characters, names 1–100 and SQL 1–24,000. Errors include 404 for missing or foreign resources, 408 for worker timeout, 422 for unsupported queries or resource limits, 429 for saturation and 503 for unavailable Ollama. See [execution rules](sql-playground.md).
+
+## Phase 13 • Assistant
+
+Use the authenticated version base `/api/v1/projects/{project_id}/datasets/{dataset_id}/versions/{version_id}/assistant`. The same active session, project ownership, trusted origin and mutation CSRF checks apply. Inputs reject unknown fields.
+
+|Method and suffix|Body|Response|
+|---|---|---|
+|GET base|None|provider, embedding and items ordered by updated time|
+|POST base|{"title":"Review"}|Conversation id, title and updated timestamp|
+|GET /{cid}|Optional before sequence parameter|Up to 20 messages in chronological order and nullable before cursor|
+|PATCH /{cid}|{"title":"Review findings"}|Updated conversation|
+|DELETE /{cid}|None|{"removed":true}|
+|POST /{cid}/messages|{"question":"What problems exist in my dataset?"}|Streaming application/x-ndjson|
+|POST /{cid}/messages/{mid}/confirm|{"confirm":true}|New job UUID in job|
+
+Titles accept 1–100 characters and questions 1–1,000. Each stream line contains event and data. Status events report work in progress, delta events contain verified text fragments and complete carries the persisted structured message. An error event terminates a failed stream. Authorization or validation failures before streaming return the normal API error format. Stored messages have id, role, content, tool, status and job. Assistant replies add provider, sources, nullable table, plan and sql. Sources include key, title and excerpt. The table follows the SQL columns, rows and chart format. Only the latest pending training proposal can be confirmed. Replays and stale proposals return 409. See the [assistant contract](ai-architecture.md).
