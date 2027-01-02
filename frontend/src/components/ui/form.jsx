@@ -2,7 +2,7 @@
 import { useId } from "react";
 import { FormProvider } from "react-hook-form";
 export const Form = FormProvider;
-export function Field({ label, error, ...props }) {
+export function Field({ label, error = undefined, ...props }) {
   const id = useId();
   return (
     <div className="grid gap-2 text-sm">

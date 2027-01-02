@@ -2,33 +2,36 @@
 
 ## Decision
 
-Use a modular monolith. A single Python package owns HTTP handlers, services, SQLAlchemy repositories and an optional worker entry point. A separate local process for CPU work keeps FastAPI responsive while sharing code and configuration. PostgreSQL doubles as a durable queue so the operator needs no broker. Next.js handles presentation and proxies same-origin API calls. No separate model server is required for training.
+Next.js proxies same-origin requests and WebSockets to one FastAPI process. The API authorizes access and starts bounded local subprocesses. PostgreSQL stores job state and results. Training supervision and concurrency limits are process-local, so running multiple API workers would bypass the intended limits.
 
 ```mermaid
 flowchart LR
-  U[Browser] --> N[Next.js App Router]
-  N -->|HTTP| A[FastAPI v1]
-  U -. authenticated WebSocket .-> A
+  U[Browser] --> N[Next.js JavaScript and JSX]
+  N -->|HTTP and WebSocket| A[FastAPI v1]
   subgraph Python
-    A --> S[Domain services]
-    W[Local worker] --> S
-    W --> E[Tabular and training engines]
-    W --> R[Assistant tools]
+    A --> S[Scoped domain services]
+    S --> W[Bounded data and inference workers]
+    S --> T[Training supervisor]
+    T --> E[ML and PyTorch workers]
+    S --> R[Assistant tools]
+    S --> H[Report renderers]
+    W --> Q[Restricted DuckDB]
   end
   S --> D[(PostgreSQL)]
-  W -->|claim and heartbeat| D
+  T -->|progress| D
   S --> F[(Project files)]
   E --> F
-  R --> C[(Local Chroma)]
-  R --> O[Ollama or opt-in Gemini]
+  W --> F
+  R --> C[(Ephemeral Chroma)]
+  R --> O[Optional local Ollama]
 ```
 
 ## Source map
 
-- frontend/src/app owns route groups, layouts, metadata and page composition. components contains ui, layout, charts and feedback primitives. features groups domain forms and queries. lib/api, lib/query and lib/validation own transport, caching and schemas. stores owns ephemeral UI state. styles and public hold tokens and assets. tests separates unit and e2e.
-- backend/app/core owns settings, errors, logging and security. db owns sessions and shared metadata. storage owns safe path derivation and atomic writes. modules groups auth, projects, datasets, cleaning, exploration, training, models, predictions, explanations, assistant, reports and jobs. Within each feature use router, schemas, service, repository and models as needed. Training owns runs. Only services coordinate across modules. Never import HTTP handlers into engines.
-- engines/tabular, ml, dl and rag accept typed inputs and scoped files. worker maps fixed job kinds to services. backend/alembic/versions owns DDL. tests separates fixtures, unit, integration and contracts.
-- Request flow is router → authenticated scope → service → repository. One session per request or worker transaction. Never hold a transaction during file parsing, model calls or fitting.
+- frontend/src/app contains App Router pages. Components provide layout, forms and feedback. Features hold domain views. The central API client handles CSRF, renewal, uploads, downloads and streaming.
+- backend/app/core configures settings, HTTP errors and logging. db contains SQLAlchemy models and engine setup. storage handles scoped paths and artifacts. modules contains the API routers and services. Alembic owns schema changes.
+- engines contains tabular, preprocessing, EDA, ML, deep learning, inference and SQL workers. The assistant invokes validated tools from its module. Reports render authorized snapshots.
+- Training history loads the latest 30 jobs and their experiments, then fetches all model metrics in one query. Trial traces and detailed diagnostics are read on demand. Report charts initialize near the viewport. Plain previews use a single-thread ordered Parquet scan. Sorting adds a stable source-row tie breaker.
 
 ## Storage and ingestion
 
@@ -48,4 +51,4 @@ States are queued → running → succeeded or failed. Queued or running may tra
 
 ## Security boundaries
 
-Use Argon2id, rate-limited login, short-lived signed JWTs with pinned algorithm, issuer, audience, subject, session and expiry. Rotate opaque refresh tokens stored hashed. Check session revocation on each request. Use HttpOnly SameSite cookies, Secure over HTTPS, strict Origin validation and session-bound CSRF tokens on mutations. Allow explicit local CORS origins only. Validate socket Origin and session and close on expiry. Resolve owner from the session, join project ownership before child queries, and include project ID in every child lookup. Recheck in workers, retrieval and downloads. Clear client caches on logout. Redact exceptions and audit destructive operations. Local loopback HTTP is a development exception.
+Use Argon2id, rate-limited login, short-lived signed JWTs with pinned algorithm, issuer, audience, subject, session and expiry. Rotate opaque refresh tokens stored hashed. Check session revocation on each request. Use HttpOnly SameSite cookies, Secure over HTTPS, strict Origin validation and session-bound CSRF tokens on mutations. Allow explicit local CORS origins only. Validate socket Origin and session and close on expiry. Resolve owner from the session, join project ownership before child queries, and include project ID in every child lookup. Recheck in workers, retrieval and downloads. Clear client caches on logout. Exceptions are sanitized. A durable audit trail remains planned. Local loopback HTTP is a development exception.

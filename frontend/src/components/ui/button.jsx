@@ -20,7 +20,13 @@ const buttonVariants = cva(
     defaultVariants: { variant: "default", size: "default" },
   },
 );
-function Button({ asChild, variant, size, className, ...props }) {
+function Button({
+  asChild = false,
+  variant = undefined,
+  size = undefined,
+  className = "",
+  ...props
+}) {
   const Comp = asChild ? Slot.Root : "button";
   return (
     <Comp

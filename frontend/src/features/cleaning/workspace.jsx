@@ -220,7 +220,9 @@ function Builder({ info }) {
   const [result, setResult] = useState();
   const [advice, setAdvice] = useState([]);
   const [storedId, setStoredId] = useState("");
-  const [published, setPublished] = useState();
+  const [published, setPublished] = useState(
+    /** @type {import("zod").infer<typeof saved>|undefined} */ (undefined),
+  );
   const [generated, setGenerated] = useState([]);
   const names = info.columns.map((col) => col.name);
   function change(next) {
@@ -237,6 +239,7 @@ function Builder({ info }) {
     setGenerated(data.after.columns.filter((n) => !names.includes(n)));
   }
   const action = useMutation({
+    /** @param {string} kind */
     mutationFn: async (kind) => {
       if (kind === "auto") {
         const plan = await api(

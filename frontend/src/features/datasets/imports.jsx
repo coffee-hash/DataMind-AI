@@ -27,7 +27,7 @@ import {
 const inspected = z.union([saved, z.object({ choices: z.array(z.string()) })]);
 export function Upload() {
   const { base, list, complete } = useHub();
-  const [file, setFile] = useState();
+  const [file, setFile] = useState(/** @type {File|undefined} */ (undefined));
   const [name, setName] = useState("");
   const initial = useSearchParams().get("dataset");
   const [existing, setExisting] = useState(initial ?? "");
@@ -238,6 +238,7 @@ export function Upload() {
 export function Library() {
   const { base, list, complete } = useHub();
   const add = useMutation({
+    /** @param {string} sample */
     mutationFn: (sample) => api(base + "/sample", saved, "POST", { sample }),
     onSuccess: complete,
   });
@@ -287,6 +288,7 @@ export function Library() {
     </>
   );
 }
+/** @type {Array<[string,string,number,number,number]>} */
 const fields = [
   ["rows", "Rows", 10, 100000, 1000],
   ["features", "Features", 1, 100, 8],
@@ -303,6 +305,7 @@ export function Generator() {
   const [task, setTask] = useState("classification");
   const classification = task === "classification";
   const generate = useMutation({
+    /** @param {Record<string,FormDataEntryValue|number>} data */
     mutationFn: (data) => api(base + "/generate", saved, "POST", data),
     onSuccess: complete,
   });

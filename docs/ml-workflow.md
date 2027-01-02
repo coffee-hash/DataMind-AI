@@ -1,6 +1,6 @@
 # Training, evaluation and prediction
 
-## Phase 10 boundary
+## Training boundary
 
 The [preprocessing engine](preprocessing.md) provides versioned recipes and a fold-specific fit and transform interface. Prediction previews exercise the split and transformation path. [AutoML Studio](automl.md) implements classical model comparisons, split manifests, persistence and winner evaluation. [Phase 9 evaluation](evaluation.md) adds fold replay, diagnostics, hyperparameter search and selection. [Deep Learning Studio](deep-learning.md) adds neural candidates with inner early stopping. [Prediction Playground](predictions.md) serves registered models and computes bounded explanations. The broader contract below describes the intended lifecycle including future capabilities.
 
@@ -10,7 +10,7 @@ The [preprocessing engine](preprocessing.md) provides versioned recipes and a fo
 2. Inspect lineage. Replay deterministic row-local casts and renames. Treat global imputation, scaling, category discovery, outlier thresholds and feature selection as training recipes. Rebuild from pre-fit data or refuse training if reconstruction is impossible. Keep duplicates and entities in one partition.
 3. Freeze train and untouched test row IDs with a seed before any fitting. Use stratified classification, random regression, grouped folds for entities or forward-only time splits with a gap. Reuse membership across candidates. Fit only inside each training fold. Hold back a validation subset within training if folds are impractical.
 4. Compare a dummy baseline with candidate validation scores on the same rows. Classification offers macro F1, balanced accuracy, confusion matrix and ROC AUC when defined. Regression offers MAE, RMSE and R² when defined. Record objective direction, dispersion, sample counts, timing and undefined metrics as null with reasons. Select by validation only.
-5. On explicit finalization refit the chosen configuration on development rows, evaluate test once, mark the split consumed transactionally and save the full inference bundle. Subsequent tuning needs an independent holdout for an unbiased claim. Record artifact digest, schema, feature order, label map, package versions and seed. Never expose holdout scores in trial selection.
+5. Classical AutoML scores the validation winner on the holdout. Evaluation and neural runs rank on validation only. Selecting a candidate records a choice. See [evaluation](evaluation.md) for the distinction between selection and test scoring.
 
 ## Classical engine
 

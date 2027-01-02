@@ -83,10 +83,13 @@ function Studio({ url, columns }) {
     [question, ask] = useState(""),
     [name, rename] = useState(""),
     [filter, search] = useState("");
-  const [output, show] = useState(),
+  const [output, show] = useState(
+      /** @type {z.infer<typeof result>|undefined} */ (undefined),
+    ),
     [message, note] = useState("");
   const editor = useRef(null);
   const action = useMutation({
+    /** @param {{kind:string,id?:string}} a */
     mutationFn: async (a) => {
       note("");
       if (a.kind === "validate") {

@@ -931,3 +931,137 @@ def test_report_exports(client):
     nbformat.validate(nbformat.reads(c.get(prefix + "ipynb").text, as_version=4))
     c.delete(base + "/" + item["id"])
     assert c.get(url).status_code == 404
+
+
+def test_project_journey(client):
+    """One identity and version chain, from registration through the report."""
+    import json
+    import time
+
+    c = client
+    base = workspace(c)
+    raw = "revenue,label\n" + "".join(
+        f"{i if i % 20 else ''},{int(i >= 90)}\n" for i in range(120)
+    )
+    item = ok(upload(c, base, raw.encode()))
+    _, v = paths(base, item)
+    assert ok(c.post(v + "/profile", json={}))["report"]["missing"] == 6
+    root = v + "/preprocessing"
+    steps = [{"op": "median", "columns": ["revenue"]}]
+
+    def save(name, **opts):
+        return ok(
+            c.post(
+                root + "/save", json={"name": name, "config": {"steps": steps, **opts}}
+            )
+        )["recipe"]["id"]
+
+    clean = ok(c.post(root + "/apply/" + save("Explore")))
+    _, second = paths(base, clean)
+    assert ok(c.post(second + "/profile", json={}))["report"]["missing"] == 0
+    assert ok(c.post(second + "/explore", json={}))["automatic"]
+    # Predictive transforms must learn from the raw training folds.
+    recipe = save("Fold median", mode="predict", target="label")
+    training = v + "/training"
+    plan = {
+        "task": "binary",
+        "target": "label",
+        "features": ["revenue"],
+        "recipe_id": recipe,
+        "metric": "accuracy",
+        "algorithms": ["Decision tree", "KNN"],
+        "folds": 2,
+    }
+
+    def train(endpoint, body):
+        for _ in range(20):
+            response = c.post(endpoint, json=body)
+            if response.status_code != 429:
+                break
+            time.sleep(0.1)
+        assert response.status_code == 202, response.text
+        url = training + "/" + response.json()["id"]
+        with c.websocket_connect(
+            url + "/events", headers={"origin": "http://localhost:3000"}
+        ) as ws:
+            while (state := ws.receive_json())["state"] in ("queued", "running"):
+                pass
+        assert state["state"] == "completed", state
+        return url, ok(c.get(url))
+
+    path, run = train(training, plan)
+    assert len(run["results"]) == 3 and all("validation" in m for m in run["results"])
+    review, tuned = train(
+        path + "/evaluate", {"method": "grid", "tune": ["Decision tree"], "trials": 2}
+    )
+    assert len(tuned["trials"]) == 2
+    mid = next(
+        m["id"] for m in tuned["results"] if m["algorithm"] == "Decision tree · tuned"
+    )
+    assert ok(c.post(review + "/select/" + mid))["selected"] == mid
+    _, deep = train(
+        training,
+        {
+            **plan,
+            "algorithms": [],
+            "network": {"architecture": "ANN", "layers": [{"units": 8}], "epochs": 2},
+        },
+    )
+    neural = next(
+        m["id"] for m in deep["results"] if m["algorithm"] == "ANN" and not m["error"]
+    )
+    from sqlalchemy import event
+
+    reads = []
+
+    def count_models(conn, cursor, sql, params, context, many):
+        if "FROM trained_models" in sql:
+            reads.append(sql)
+
+    engine = c.app.state.engine
+    event.listen(engine, "before_cursor_execute", count_models)
+    try:
+        jobs = ok(c.get(training))["jobs"]
+    finally:
+        event.remove(engine, "before_cursor_execute", count_models)
+    assert len(reads) == 1
+    assert len(jobs) == 3 and all(not j["trials"] for j in jobs)
+    assert {m["id"] for j in jobs for m in j["results"]} == {
+        m["id"] for j in [run, tuned, deep] for m in j["results"]
+    }
+    prediction = v + "/predictions/" + mid
+    row = {"revenue": 102}
+    assert ok(c.post(prediction + "/run", json={"row": row}))["rows"][0][
+        "prediction"
+    ] in (1, "1")
+    assert ok(c.post(prediction + "/explain", json={"row": row, "feature": "revenue"}))[
+        "analysis"
+    ]["features"]
+    result = ok(
+        c.post(
+            v + "/analytics/ask", json={"question": "Count missing values by column."}
+        )
+    )
+    assert result["rows"] == [[6, 0]]
+    chat = v + "/assistant"
+    thread = ok(c.post(chat, json={"title": "Quality review"}))
+    answer = json.loads(
+        c.post(
+            chat + "/" + thread["id"] + "/messages",
+            json={"question": "What problems exist in my dataset?"},
+        ).text.splitlines()[-1]
+    )
+    assert answer["event"] == "complete" and answer["data"]["sources"]
+    reports = base.removesuffix("/datasets") + "/reports"
+    draft = make_preview(c, reports, item["version_id"], [mid, neural])
+    assert {
+        "neural",
+        "optimization",
+        "predictions",
+        "explanations",
+        "insights",
+        "preprocessing",
+    } <= {s["key"] for s in draft["document"]["sections"]}
+    url = reports + "/" + draft["id"]
+    ok(c.post(url + "/save"))
+    assert c.get(url + "/download/pdf").content.startswith(b"%PDF")

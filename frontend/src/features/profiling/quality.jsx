@@ -128,6 +128,7 @@ function Dashboard({ version }) {
     retry: false,
   });
   const save = useMutation({
+    /** @param {{target?:number,weights?:object}|undefined} options */
     mutationFn: (options) => api(url, result, "POST", options),
     onSuccess: (saved) => {
       cache.setQueryData(queryKey, saved);
@@ -156,9 +157,9 @@ function Dashboard({ version }) {
     document
       .getElementById("distribution")
       ?.scrollIntoView({ block: "center" });
-    document
-      .querySelector("#distribution select")
-      ?.focus({ preventScroll: true });
+    const select = document.querySelector("#distribution select");
+    if (select instanceof HTMLSelectElement)
+      select.focus({ preventScroll: true });
   }
   return (
     <div className="space-y-5 [&_[id]]:scroll-mt-24">

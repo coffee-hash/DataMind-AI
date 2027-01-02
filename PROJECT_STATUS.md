@@ -248,3 +248,11 @@ The default local mode uses guided questions and lexical Sentence Transformers e
 ### Limits
 
 Preview supports up to five versions, twenty models and 3 MB of serialized evidence. Reports use bounded chart series and prediction samples. Notebook cells reproduce captured tables without retraining. The summary editor relies on the author to flag supplied AI interpretations. No external model is called during reporting.
+
+## Phase 15 • Integration, validation and finalization
+
+- Verified the [sixteen-stage journey](docs/user-guide.md) in one project with real PostgreSQL, Parquet, WebSocket training, model artifacts, offline questions, explanations and PDF export. Added reference dataset, first-turn assistant, pagination and browser loading and focus tests.
+- Batched training-history model reads, deferred trial payloads, removed the unsorted preview sort, capped browser training history, refreshed report catalogs on mount, deferred report plots near the viewport and coalesced chart resizing.
+- Kept frontend code in JavaScript and JSX. Added no-emit JavaScript checking, JSDoc contracts and optional prop defaults. Updated the [installation guide](docs/installation.md), API contract, system diagram, ER diagram and [test guide](docs/testing.md).
+- Full backend run produced 181 passes and a first-turn test fixture failure. Fixed the prior-state fixture and reran the failed test, all unit tests and assistant integration. All 182 distinct backend cases have passing results across runs. Three existing Statsmodels warnings remain. Vitest passed 21 tests and Chromium passed 17 journeys. Production build, type checking, lint, formatting, locks, schema validation and diagram rendering passed.
+- See the [feature checklist](docs/release-checklist.md) for limitations, unverified integrations and follow-up work. Start services with the [README commands](README.md).

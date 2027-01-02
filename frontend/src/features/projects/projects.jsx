@@ -146,7 +146,7 @@ function Back() {
     </Link>
   );
 }
-function ProjectForm({ item }) {
+function ProjectForm({ item = null }) {
   const key = useKey();
   const router = useRouter();
   const cache = useQueryClient();
@@ -158,6 +158,7 @@ function ProjectForm({ item }) {
     },
   });
   const submit = useMutation({
+    /** @param {{name:string,description?:string}} body */
     mutationFn: (body) =>
       api(
         item ? "/projects/" + item.id : "/projects",

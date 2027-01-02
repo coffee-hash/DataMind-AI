@@ -165,7 +165,7 @@ function Workspace({ url, spec }) {
     [updated, setUpdated] = useState(row);
   const [label, setLabel] = useState(""),
     [feature, setFeature] = useState(""),
-    [file, setFile] = useState(),
+    [file, setFile] = useState(/** @type {File|undefined} */ (undefined)),
     [progress, setProgress] = useState(0);
   const historyKey = [...key, url, "history"];
   const records = useQuery({
@@ -174,6 +174,7 @@ function Workspace({ url, spec }) {
     enabled: mode === 4,
   });
   const action = useMutation({
+    /** @param {string|undefined} id */
     mutationFn: async (id) => {
       if (id) return api(url + "/history/" + id, result);
       if (mode === 1) {

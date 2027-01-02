@@ -1,1 +1,16 @@
-{ "compilerOptions": { "baseUrl": ".", "paths": { "@/*": ["./src/*"] } } }
+{
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": { "@/*": ["./src/*"] },
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "types": ["node", "next/image-types/global"],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.js", "src/**/*.jsx", "tests/**/*.js", "*.mjs"]
+}

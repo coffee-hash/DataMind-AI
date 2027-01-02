@@ -13,6 +13,7 @@ export function Profile() {
   const { data: user } = useIdentity();
   const cache = useQueryClient();
   const update = useMutation({
+    /** @param {FormDataEntryValue} name */
     mutationFn: (name) => api("/auth/me", profile, "PATCH", { name }),
     onSuccess: (data) => {
       cache.setQueryData(["identity"], data);
@@ -92,6 +93,7 @@ export function Account() {
     onError: (e) => notify.error(e.message),
   });
   const change = useMutation({
+    /** @param {FormData} values */
     mutationFn: (values) =>
       api(
         "/auth/change-password",

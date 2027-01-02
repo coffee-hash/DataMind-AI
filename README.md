@@ -2,7 +2,16 @@
 
 A local, no-code workspace for tabular data science. The design follows a dataset from upload through cleaning, exploration, reproducible training, explanation and reporting. See [current status](PROJECT_STATUS.md) before using the proposed interfaces.
 
-## Blueprint
+## Start here
+
+- [Installation, environment and troubleshooting](docs/installation.md)
+- [User guide and repeatable demonstration](docs/user-guide.md)
+- [Tests, benchmarks and validation commands](docs/testing.md)
+- [Feature checklist, limitations and next steps](docs/release-checklist.md)
+
+The local installation uses a single API process, PostgreSQL and a private storage directory. CPU training and offline analytics work without an external AI credential. For the current scope and evidence see the checklist. The original requirements include longer-term design targets.
+
+## Technical documentation
 
 - [Requirements and acceptance criteria](docs/requirements.md)
 - [System, storage and job architecture](docs/architecture.md)
@@ -22,9 +31,9 @@ A local, no-code workspace for tabular data science. The design follows a datase
 - [Navigation and interaction](docs/ui-design.md)
 - [Delivery and testing](docs/development-roadmap.md)
 
-## Local development • Phase 14
+## Local development • Phase 15
 
-The Next.js frontend uses JavaScript, JSX for React components and ES modules for configuration. Path aliases live in frontend/jsconfig.json. Use JavaScript for new features and tests. Runtime API validation uses Zod.
+The Next.js frontend uses JavaScript, JSX for React components and ES modules for configuration. Path aliases live in frontend/jsconfig.json. Use JavaScript for new features and tests. Runtime API validation uses Zod. The typecheck script checks JavaScript and JSDoc without emitting files. The compiler is provided by the locked ESLint toolchain.
 
 Use Node 24 with npm, Python 3.12 with uv, and a running PostgreSQL 17 server. These are the versions used for validation. No containers or model credentials are required. Run commands from the repository root unless specified. Keep both development servers local.
 
@@ -93,7 +102,7 @@ Both should return status ok. The second performs SELECT 1. If the first fails, 
 
 ```sh
 (cd backend && uv run ruff check && uv run ruff format --check && uv run pytest -q && uv run alembic check)
-(cd frontend && npm run lint && npm run format:check && npm test && npm run build)
+(cd frontend && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build)
 ```
 
 The configured PostgreSQL test skips when no .env or DATABASE_URL exists. A full check requires the database. Identity tests create and drop a unique PostgreSQL schema. The configured role needs CREATE on the database. Browser tests register real randomized accounts and create projects and reset emails. Run against a disposable local database. To use one, create a separate database owned by the application role, export its DATABASE_URL in the API terminal, then run migrations and launch both services as above. Set TEST_OUTBOX to the matching absolute outbox path in the frontend terminal if using custom storage.

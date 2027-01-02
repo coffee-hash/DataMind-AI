@@ -45,9 +45,10 @@ export function useScope() {
   const user = useIdentity().data;
   const router = useRouter();
   const cache = useQueryClient();
-  const base = "/projects/" + encodeURIComponent(projectId) + "/datasets";
+  const base =
+    "/projects/" + encodeURIComponent(String(projectId)) + "/datasets";
   const key = ["private", user?.id, "datasets", projectId];
-  const path = base + "/" + encodeURIComponent(datasetId ?? "");
+  const path = base + "/" + encodeURIComponent(String(datasetId ?? ""));
   function complete(result) {
     void cache.invalidateQueries({ queryKey: key });
     notify.success("Dataset saved · Version " + result.number);

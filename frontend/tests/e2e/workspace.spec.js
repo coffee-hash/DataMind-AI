@@ -52,3 +52,31 @@ test("mobile navigation, theme persistence and recovery after a failed request",
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(360);
 });
+
+test("service loading is announced and keyboard focus returns after dialog dismissal", async ({
+  page,
+}) => {
+  let release = () => {};
+  const gate = new Promise((resolve) => {
+    release = () => resolve(null);
+  });
+  await page.route("**/api/v1/health/db", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await page.goto("/dashboard");
+  try {
+    await expect(
+      page.getByRole("status").filter({ hasText: "Checking service" }).first(),
+    ).toBeAttached();
+  } finally {
+    release();
+  }
+  await expect(page.getByText("Connected", { exact: true })).toBeVisible();
+  const trigger = page.getByLabel("Refresh settings");
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});

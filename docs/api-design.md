@@ -1,6 +1,6 @@
 # API contract
 
-All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. Phase 9 includes health, identity, sessions, projects, datasets, version profiles, preprocessing, exploration, AutoML and evaluation. Generic job contracts are planned. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
+All HTTP routes are relative to /api/v1. Use JSON, UUID strings, UTC ISO 8601 timestamps and snake_case. The running API exposes interactive documentation at /docs and the generated schema at /openapi.json. Use the version-specific routes below for training, prediction, SQL and chat. HTTP operations appear in OpenAPI. The training WebSocket is documented separately below. Field lists below describe JSON objects. Return 200 unless indicated, 201 for creation, 204 for deletion or logout. Project lists return {items, next_cursor} ordered by (created_at,id) descending. Accept opaque cursor and limit 1–100, default 25. Reject unknown fields, invalid enums and nonfinite numbers.
 
 |Method and path|Input|Success body|
 |---|---|---|
@@ -48,25 +48,8 @@ Below, P means /projects/{project_id}. Require the session cookie and X-CSRF-Tok
 |POST P/datasets/{id}/versions/{vid}/explore/charts|chart specification|201 id|
 |PATCH P/datasets/{id}/versions/{vid}/explore/order|ids|ids|
 |DELETE P/datasets/{id}/versions/{vid}/explore/charts/{chart_id}|none|204|
-|POST P/analyses|version_id, kind, columns, options|Job|
-|POST P/runs|training request below|Job|
-|POST P/runs/{id}/finalize|candidate_id|Job producing model|
-|POST P/models/{id}/predictions|one of row object or version_id|Job|
-|POST P/models/{id}/explanations|prediction_id and row_index for local, or scope global|Job|
-|GET P/{collection} and P/{collection}/{id}|list parameters or none|list or single public resource|
-|GET P/{collection}/{id}/download|predictions only|CSV or HTML attachment|
-|POST P/jobs/{id}/cancel|none|202 current Job|
-|POST P/jobs/{id}/retry|none|new Job|
-
-Planned read collections are jobs, analyses, runs, models, predictions and explanations. Return dictionary fields from the schema excluding storage keys, lease, internal input, collection names and secrets. Add bounded inline prediction values, explanation summaries or report preview as appropriate. For future asynchronous purge only, allow the initiating owner to read progress during deletion. A 404 after deletion requires a project list refresh.
 
 Dataset endpoints return synchronously. Saved is {id, version_id, number}. To append, supply dataset_id from the same project. For Excel or SQLite, first omit selection, then repeat the upload with the exact selected name. A version includes id, number, created_at, source, filename, options, row_count, column_count, original_bytes, parquet_bytes and sha256. Generated and library versions have no original file. Row queries accept a zero-based offset and column indices for sort and column. Limit defaults to 25 and cannot exceed 100. Use op contains, equals, gt, lt or missing. See [limits and source conventions](dataset-hub.md). See [preprocessing](preprocessing.md) for the recipe vocabulary and request examples. See [exploration](exploration.md) for chart specifications and statistical conventions. Asynchronous analysis, model and job contracts below the dataset routes are planned.
-
-Example training body with illustrative user-selected fields:
-
-```json
-{"version_id":"d0a5b74f-9344-431d-a347-31aa11efef10","target":"amount","features":["duration"],"task":"regression","engine":"ml","candidates":["ridge"],"split":{"strategy":"random","test_fraction":0.2,"seed":42},"metric":"mae","max_trials":5}
-```
 
 GET /health/db returns 503 on connection or query failure. Error envelope for all routes:
 
@@ -75,8 +58,6 @@ GET /health/db returns 503 on connection or query failure. Error envelope for al
 ```
 
 Use 400 malformed input, 401 expired session, 403 CSRF, 404 absent or foreign, 409 conflict, 413 size, 415 type, 422 validation, 429 rate limit, 500 unexpected and 503 dependency unavailable. Include X-Request-ID. Never echo rejected values. Do not automatically retry POST.
-
-Future WebSocket /api/v1/projects/{project_id}/jobs/{id}/events uses same-origin cookie authentication. Reject invalid scope, send current Job on connect then full snapshots with increasing seq. Ignore stale seq, reconnect with capped backoff and use GET fallback. Close on terminal state or revoked access.
 
 ## Phase 8 • AutoML
 

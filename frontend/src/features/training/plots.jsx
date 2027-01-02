@@ -1,3 +1,4 @@
+import { observePlot } from "@/lib/plot-resize";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { Card, Table } from "@/components/ui/primitives";
@@ -42,12 +43,9 @@ export function Plot({ title, traces, x, y }) {
         lib.purge(node);
         return;
       }
-      const observer = new ResizeObserver(() => {
-        if (node.clientWidth) void lib.Plots.resize(node).catch(() => {});
-      });
-      observer.observe(target);
+      const stopResize = observePlot(target, node, lib.Plots);
       cleanup = () => {
-        observer.disconnect();
+        stopResize();
         lib.purge(node);
       };
     }

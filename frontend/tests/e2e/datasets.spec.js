@@ -594,6 +594,7 @@ test("project reports preview, save, export and reopen on mobile", async ({
   await expect(page.getByText("Prepared for review")).toBeVisible({
     timeout: 45000,
   });
+  await page.locator("[data-report-chart]").first().scrollIntoViewIfNeeded();
   await expect(page.locator(".js-plotly-plot").first()).toBeVisible();
   await page.getByRole("button", { name: "Save report" }).click();
   const downloaded = page.waitForEvent("download");

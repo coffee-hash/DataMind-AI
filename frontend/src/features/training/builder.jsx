@@ -121,6 +121,7 @@ export function Builder({ task, classes }) {
     update(reorder(layers, selected, to));
     select(to);
   };
+  /** @type {Array<[string,string,number,number,number,number]>} */
   const params = [
     ["Learning rate", "lr", 0.001, 0.000001, 1, 0.000001],
     ["Epochs", "epochs", 30, 1, 200, 1],

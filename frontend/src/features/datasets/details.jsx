@@ -39,6 +39,7 @@ function Metadata({ data }) {
   const { path, key, base, router, cache } = useScope();
   const [open, setOpen] = useState(false);
   const rename = useMutation({
+    /** @param {FormDataEntryValue} name */
     mutationFn: (name) =>
       api(path, z.object({ name: z.string() }), "PATCH", { name }),
     onSuccess: () => {
@@ -399,6 +400,7 @@ function Dataset({ preview }) {
       api(path + (selection ? "?version=" + selection : ""), detail),
   });
   const download = useMutation({
+    /** @param {{url:string,name:string}} input */
     mutationFn: ({ url, name }) => downloadFile(url, name),
     onError: (e) => notify.error(e.message),
   });

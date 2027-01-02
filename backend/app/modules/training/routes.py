@@ -1,5 +1,6 @@
 import asyncio
 import threading
+from collections import defaultdict
 from uuid import UUID
 
 from fastapi import APIRouter, Request, WebSocket, WebSocketDisconnect
@@ -38,15 +39,23 @@ def snapshot(db, vid, jid, lock=False, details=False):
     if not record:
         raise Problem(404, "missing", "Training job not found.")
     job, experiment = record
-    results = {}
+    return serialize_job(
+        job, experiment, model_results(db, [job.id], details)[job.id], details
+    )
+
+
+def model_results(db, job_ids, details=False):
+    results = defaultdict(dict)
+    if not job_ids:
+        return results
     for model, metric in db.execute(
         select(TrainedModel, ModelMetric)
         .options(*([] if details else [defer(TrainedModel.report)]))
         .outerjoin(ModelMetric)
-        .where(TrainedModel.job_id == jid)
+        .where(TrainedModel.job_id.in_(job_ids))
         .order_by(TrainedModel.created_at)
     ):
-        row = results.setdefault(
+        row = results[model.job_id].setdefault(
             model.id,
             {
                 "id": str(model.id),
@@ -59,8 +68,12 @@ def snapshot(db, vid, jid, lock=False, details=False):
             row["report"] = model.report
         if metric:
             row[metric.phase] = metric.value
+    return results
+
+
+def serialize_job(job, experiment, results, details=False):
     return {
-        "id": str(jid),
+        "id": str(job.id),
         "created": job.created_at.isoformat(),
         "state": job.state,
         "stage": job.stage,
@@ -108,18 +121,20 @@ def history(
             db.commit()
         finally:
             slot.release()
-    jobs = db.scalars(
-        select(TrainingJob.id)
+    jobs = db.execute(
+        select(TrainingJob, Experiment)
+        .options(defer(TrainingJob.trials))
         .join(Experiment)
         .where(Experiment.version_id == version_id)
         .order_by(TrainingJob.created_at.desc())
         .limit(30)
-    )
+    ).all()
+    results = model_results(db, [job.id for job, _ in jobs])
     recipes = db.scalars(select(Recipe).where(Recipe.version_id == version_id))
     return {
         "algorithms": ALGORITHMS,
         "metrics": METRICS,
-        "jobs": [snapshot(db, version_id, j) for j in jobs],
+        "jobs": [serialize_job(job, exp, results[job.id]) for job, exp in jobs],
         "recipes": [{"id": r.id, "name": r.name, "config": r.config} for r in recipes],
     }
 

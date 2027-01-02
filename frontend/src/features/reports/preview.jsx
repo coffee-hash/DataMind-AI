@@ -1,3 +1,4 @@
+import { useRef, useState, useEffect } from "react";
 import { Card, Table } from "@/components/ui/primitives";
 import { Plot } from "@/features/training/plots";
 import { escapeLabel } from "@/features/predictions/contracts";
@@ -28,6 +29,30 @@ export const snapshot = z.object({
   }),
 });
 
+// Keep the table available immediately. Allocate Plotly only near the viewport.
+function ReportPlot({ title, x, y, traces }) {
+  const anchor = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "400px" },
+    );
+    observer.observe(anchor.current);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className="min-h-80" ref={anchor} data-report-chart="">
+      {visible && <Plot title={title} x={x} y={y} traces={traces} />}
+    </div>
+  );
+}
+
 function Evidence({ item }) {
   const { label, text, columns, rows, chart } = item;
   return (
@@ -35,7 +60,7 @@ function Evidence({ item }) {
       <h3 className="font-semibold text-accent">{label}</h3>
       {text && <p className="whitespace-pre-wrap text-sm leading-6">{text}</p>}
       {chart && (
-        <Plot
+        <ReportPlot
           title={label}
           x={escapeLabel(columns[0])}
           y={escapeLabel(columns[1])}

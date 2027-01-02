@@ -66,7 +66,12 @@ def preview(path, n, params):
             }
         ) as con:
             total = con.execute("SELECT count(*)" + source + where, args).fetchone()[0]
-            query = f"SELECT {projection} FROM (SELECT *,row_number() OVER () AS seq{source}){where} ORDER BY {order} LIMIT ? OFFSET ?"
+            # Single-thread DuckDB preserves Parquet insertion order for a plain scan.
+            # Only compute stable tie breakers when the caller requests a sort.
+            page = source + where
+            if params.sort is not None:
+                page = f" FROM (SELECT *,row_number() OVER () AS seq{source}){where} ORDER BY {order}"
+            query = f"SELECT {projection}{page} LIMIT ? OFFSET ?"
             rows = con.execute(query, [*args, params.limit, params.offset]).fetchall()
             return {"total": total, "rows": rows}
     except duckdb.Error as exc:

@@ -28,16 +28,21 @@ export function useTraining(url, userKey, select) {
       active(q.state.data?.jobs[0]?.state) ? 3000 : false,
   });
   const start = useMutation({
+    /** @param {{plan:object,source?:string}} input */
     mutationFn: ({ plan, source }) =>
       api(source ? url + "/" + source + "/evaluate" : url, job, "POST", plan),
     onSuccess: (data) => {
       select(data.id);
       cache.setQueryData(
         queryKey,
+        /** @param {z.infer<typeof history>} h */
         (h) =>
           h && {
             ...h,
-            jobs: [data, ...h.jobs.filter((j) => j.id !== data.id)],
+            jobs: [data, ...h.jobs.filter((j) => j.id !== data.id)].slice(
+              0,
+              30,
+            ),
           },
       );
     },
@@ -59,6 +64,7 @@ export function useTraining(url, userKey, select) {
       const data = job.parse(JSON.parse(e.data));
       cache.setQueryData(
         JSON.parse(key),
+        /** @param {z.infer<typeof history>} h */
         (h) =>
           h && { ...h, jobs: h.jobs.map((j) => (j.id === data.id ? data : j)) },
       );

@@ -105,6 +105,7 @@ function Chat({ url, training, field }) {
     });
   }
   const action = useMutation({
+    /** @param {{kind:string,id?:string,name?:string,question?:string}} a */
     mutationFn: async (a) => {
       if (a.kind === "rename") {
         await api(thread, conversation, "PATCH", { title: a.name });

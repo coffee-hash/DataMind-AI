@@ -393,6 +393,7 @@ export function Reports() {
   const query = useQuery({
     queryKey: [...key, "reports"],
     queryFn: () => api(path, catalog),
+    staleTime: 0,
   });
   return (
     <>

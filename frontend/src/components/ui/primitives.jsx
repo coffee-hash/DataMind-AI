@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-export function Card({ className, ...props }) {
+export function Card({ className = "", ...props }) {
   return (
     <div
       className={cn(
@@ -20,7 +20,7 @@ export function Table(props) {
     </div>
   );
 }
-export function Skeleton({ className, ...props }) {
+export function Skeleton({ className = "", ...props }) {
   return (
     <div
       aria-hidden

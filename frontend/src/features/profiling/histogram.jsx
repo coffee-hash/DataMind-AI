@@ -1,3 +1,4 @@
+import { observePlot } from "@/lib/plot-resize";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import { fmt } from "./report";
@@ -54,12 +55,9 @@ export function Histogram({ bins }) {
         plotly.purge(el);
         return;
       }
-      const observer = new ResizeObserver(() => {
-        if (el.clientWidth) void plotly.Plots.resize(el).catch(() => {});
-      });
-      observer.observe(el);
+      const stopResize = observePlot(el, el, plotly.Plots);
       clean = () => {
-        observer.disconnect();
+        stopResize();
         plotly.purge(el);
       };
     }

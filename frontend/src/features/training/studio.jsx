@@ -155,6 +155,7 @@ function Wizard({ data, deep }) {
   const algorithms = history.algorithms[task];
   const selected = models ?? (deep ? [] : algorithms.slice(0, 2));
   const busy = active(history.jobs[0]?.state) || start.isPending;
+  /** @type {Array<[string,string,number,number,number]>} */
   const settings = [
     ["Test share (%)", "test_percent", 20, 10, 40],
     ["Validation folds", "folds", 3, 2, 10],

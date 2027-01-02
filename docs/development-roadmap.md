@@ -18,7 +18,8 @@ Deliver in order. Each phase ends with a runnable check where applicable, update
 |12|[Natural language SQL analytics](sql-playground.md) (F08a)|AST enforcement, scoped DuckDB, result accuracy, saved queries and CSV|
 |13|[Dataset assistant](ai-architecture.md) (F08)|Scoped retrieval, grounded streaming, tool validation, explicit training confirmation|
 |14|[Project reports](reports.md) (F09)|Self-contained safe export and reproducible provenance|
-|Planned|Hardening (N01–06)|Accessibility, recovery, load and complete user journey|
+|15|[Integration and finalization](release-checklist.md)|One-project journey, offline dataset matrix, static checks, performance and release notes|
+|Planned|Operational hardening|Backup recovery, accessibility audit and concurrent load tests|
 
 The Phase 5 brief prioritizes [data quality](profiling.md). Durable job execution (F10) remains a prerequisite for long-running work. Schedule it before operations that need cancellation or recovery and verify lease recovery, concurrent claims, WebSocket authorization and polling. Phases 5–7 use the bounded synchronous import worker. The Phase 7 brief prioritizes the [exploration studio](exploration.md). Phase 8 adds [classical training](automl.md) with one supervised local process and persisted progress. Phase 9 adds [validation reports, tuning and model selection](evaluation.md). Phase 10 adds [PyTorch networks and early stopping](deep-learning.md) on the same evaluation folds. Phase 11 adds [verified model inference and explainability](predictions.md). The Phase 12 brief prioritizes SQL analytics. Phase 13 adds the grounded assistant and project briefs. Phase 14 delivers the report designer and immutable snapshots. General-purpose editing and durable queues remain planned.
 

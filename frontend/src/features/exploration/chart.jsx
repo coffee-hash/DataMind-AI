@@ -1,3 +1,4 @@
+import { observePlot } from "@/lib/plot-resize";
 import { useRef, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { Download } from "lucide-react";
@@ -90,12 +91,9 @@ function Canvas({ plot }) {
         lib.purge(node);
         return;
       }
-      const observer = new ResizeObserver(() => {
-        if (node.clientWidth) void lib.Plots.resize(node).catch(() => {});
-      });
-      observer.observe(target);
+      const stopResize = observePlot(target, node, lib.Plots);
       cleanup = () => {
-        observer.disconnect();
+        stopResize();
         lib.purge(node);
       };
       set("ready");

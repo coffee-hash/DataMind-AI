@@ -1,6 +1,6 @@
 # PostgreSQL schema
 
-Target PostgreSQL 17. This is the migration plan. Phase 3 implements users, sessions, password_reset_tokens and projects in revision 25432dfa88d0. Phase 4 adds datasets, dataset_versions and dataset_columns in revision 0b32040b6cae. Phase 5 adds dataset_profiles in revision dbe0c4fd0033. Phase 6 adds recipes in revision 809711dc096b. Phase 7 adds visualizations in revision 8081e152a587. Phase 8 adds experiments, training_jobs, trained_models and model_metrics in revision 78fefa3f8887 with cascading foreign keys. Phase 9 adds nullable evaluation fields to training_jobs and trained_models in 446800303bc0. Phase 10 adds the nullable epoch trace in revision 9a58b8c80920. Phases 11–13 add predictions, SQL analytics and the conversation records detailed below. Use UUID primary key id and created_at timestamptz default now() everywhere. UUIDs are server generated. Fields are required unless marked ?. Names, keys, statuses and digests are text. *_at fields are timestamptz. *_id fields are UUIDs. Current version options use PostgreSQL JSON. Planned JSON fields use JSONB. Store bulk data on disk.
+Target PostgreSQL 17. The dictionary and diagram reflect the Phase 14 migration head. Phase 3 implements users, sessions, password_reset_tokens and projects in revision 25432dfa88d0. Phase 4 adds datasets, dataset_versions and dataset_columns in revision 0b32040b6cae. Phase 5 adds dataset_profiles in revision dbe0c4fd0033. Phase 6 adds recipes in revision 809711dc096b. Phase 7 adds visualizations in revision 8081e152a587. Phase 8 adds experiments, training_jobs, trained_models and model_metrics in revision 78fefa3f8887 with cascading foreign keys. Phase 9 adds nullable evaluation fields to training_jobs and trained_models in 446800303bc0. Phase 10 adds the nullable epoch trace in revision 9a58b8c80920. Phases 11–13 add predictions, SQL analytics and the conversation records detailed below. Records use UUID primary key id and created_at timestamptz default now() unless noted. UUIDs are server generated. Fields are required unless marked ?. Names, keys, statuses and digests are text. *_at fields are timestamptz. *_id fields are UUIDs. Current version options use PostgreSQL JSON. Planned JSON fields use JSONB. Store bulk data on disk.
 
 ## Logical dictionary
 
@@ -16,8 +16,6 @@ Target PostgreSQL 17. This is the migration plan. Phase 3 implements users, sess
 |dataset_profiles|version_id → dataset_versions, digest varchar(64), report JSON with statistics, policy and deductions|unique version_id, cascade on delete|
 |recipes|version_id → dataset_versions, name varchar(100), digest varchar(64), config JSON|index version_id, cascade on delete|
 |visualizations|version_id → dataset_versions, position integer, config JSON|index (version_id, position), cascade on delete|
-|jobs|kind, state, input JSON, stage, progress smallint, seq bigint, lease_id?, heartbeat_at?, cancel_at?, finished_at?, error_code?, retry_id? → jobs|progress 0..100, (created_at,id) where queued, heartbeat_at where running|
-|analyses|version_id → dataset_versions, job_id → jobs, kind, config JSON, summary JSON|unique job_id|
 |experiments|version_id → dataset_versions, digest, config JSON|index version_id|
 |training_jobs|experiment_id → experiments, state, progress integer, stage, duration float, trials JSON?, epochs JSON?, selected_model UUID? (validated within this job under a row lock)|unique experiment_id|
 |trained_models|job_id → training_jobs, algorithm, artifact?, checksums JSON?, error?, duration float, report JSON?|index job_id|
@@ -30,34 +28,27 @@ Target PostgreSQL 17. This is the migration plan. Phase 3 implements users, sess
 |ai_tool_runs|message_id → messages, name, arguments JSON, status, job_id? → training_jobs|unique message_id|
 |reports|project_id → projects, title, template, saved boolean, snapshot JSON|index project_id|
 |report_sources|report_id → reports, version_id → dataset_versions|composite PK (report_id,version_id), index version_id, no other fields|
-|audit_events|actor_id → users, action, resource_id?, request_id|(project_id,created_at)|
 
 The dataset ownership FKs use ON DELETE CASCADE. Every version is scoped through its dataset and project. Columns, quality reports, recipe revisions and visualizations inherit that scope through the version. Saved chart settings include local filters and exclude global filters and rendered data. A project lock serializes dashboard changes. Reorders require exactly the current set of card IDs. The profile digest copies the recorded Parquet SHA-256. Rescoring preserves the report creation time. Paths derive from owner, project, dataset and version UUIDs. Version numbers start at one and column positions start at zero. A project row lock serializes publication and deletion. The stored SHA-256 covers normalized Parquet. Only uploads have original bytes and a filename. Each recipe revision records its source version and Parquet digest. A cleaned version keeps parent and recipe UUIDs in options. They record lineage and never confer access. All three records belong to the same dataset.
 
-Future tables for general jobs include project_id → projects.id with ON DELETE CASCADE, UNIQUE(project_id,id) and a listing index (project_id,created_at,id). Each arrow between scoped tables is a composite FK (project_id,field) → (project_id,id). Add project scope keys to referenced tables when introducing these composite FKs. Add B-tree indexes on referencing FK columns where no existing index has the same leading keys. Global unique job IDs on outputs enforce one output per operation of that type. Do not index JSON without query evidence.
 
 Sessions and password reset tokens cascade on user deletion. Use NO ACTION for remaining FKs. Disable users and revoke sessions before purging projects. Restrict deletion of referenced versions. Validate job kinds and states against fixed enums and message role against user or assistant. Validate opaque references in job inputs, report snapshots and citations within scope at write and use. They are provenance, never authority. Training records include failed candidates. Only the validation winner receives a test metric per experiment.
 
 ## Relationships
 
-Every scoped entity belongs to one project. For readability the diagram shows primary ownership paths and omits repeated scope and producing-job edges defined above.
+Every scoped entity belongs to one project. The diagram shows the implemented foreign key relationships. Generic jobs, separate analysis records and audit events remain future work.
 
 ```mermaid
 erDiagram
   users ||--o{ sessions : authenticates
   users ||--o{ password_reset_tokens : requests
   users ||--o{ projects : owns
-  users ||--o{ audit_events : performs
-  projects ||--o{ audit_events : records
-  projects ||--o{ jobs : queues
-  jobs o|--o{ jobs : retries
   projects ||--o{ datasets : contains
   datasets ||--o{ dataset_versions : snapshots
   dataset_versions ||--|{ dataset_columns : describes
   dataset_versions ||--o| dataset_profiles : summarizes
   dataset_versions ||--o{ recipes : configures
   dataset_versions ||--o{ visualizations : displays
-  dataset_versions ||--o{ analyses : summarizes
   dataset_versions ||--o{ experiments : trains
   experiments ||--|| training_jobs : schedules
   training_jobs ||--o{ trained_models : compares

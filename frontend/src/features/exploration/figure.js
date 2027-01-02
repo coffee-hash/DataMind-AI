@@ -80,6 +80,7 @@ export function figure(plot, ink, grid, paper) {
       : c.kind === "histogram"
         ? "Count"
         : c.y;
+  /** @type {Partial<import("plotly.js-dist-min").Layout>} */
   const layout = {
     paper_bgcolor: paper,
     plot_bgcolor: paper,

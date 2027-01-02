@@ -27,17 +27,19 @@ import { Modal } from "@/components/ui/modal";
 import { useWorkspace } from "@/stores/workspace";
 import { ThemeToggle } from "./theme";
 import { Brand } from "./brand";
+/** @type {Array<[string, import("lucide-react").LucideIcon, string]>} */
 const pages = [
   ["Dashboard", LayoutDashboard, "/dashboard"],
   ["Projects", FolderKanban, "/projects"],
   ["Profile", UserRound, "/profile"],
   ["Settings", Settings, "/account"],
 ];
+/** @type {Array<[string, import("lucide-react").LucideIcon]>} */
 const modules = [
   ["Models", Boxes],
   ["Jobs", ListChecks],
 ];
-function Navigation({ compact = false, onNavigate }) {
+function Navigation({ compact = false, onNavigate = undefined }) {
   const path = usePathname();
   const dataset = path.match(
     /^\/projects\/[a-f0-9-]{36}\/datasets\/[a-f0-9-]{36}/,
@@ -51,7 +53,9 @@ function Navigation({ compact = false, onNavigate }) {
       {[
         ...pages,
         ...(project
-          ? [["Reports", FileText, "/projects/" + project + "/reports"]]
+          ? /** @type {typeof pages} */ ([
+              ["Reports", FileText, "/projects/" + project + "/reports"],
+            ])
           : []),
       ].map(([label, Icon, href]) => {
         const active =

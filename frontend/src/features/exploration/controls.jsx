@@ -17,7 +17,7 @@ import {
   card,
 } from "./schema";
 import { ChartCard } from "./chart";
-export function Select({ label, value, options, onChange, empty }) {
+export function Select({ label, value, options, onChange, empty = "" }) {
   const items = Array.isArray(options)
     ? options.map((v) => [v, v])
     : Object.entries(options);
@@ -40,7 +40,7 @@ export function Select({ label, value, options, onChange, empty }) {
     </label>
   );
 }
-export function Filters({ names, value, change, children }) {
+export function Filters({ names, value, change, children = null }) {
   function patch(i, part) {
     change(value.map((v, j) => (i === j ? { ...v, ...part } : v)));
   }

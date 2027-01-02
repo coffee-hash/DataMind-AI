@@ -51,6 +51,7 @@ function Dashboard({ info }) {
     refetchOnWindowFocus: false,
   });
   const write = useMutation({
+    /** @param {{save:object}|{remove:string}|{order:string[]}} edit */
     mutationFn: async (edit) => {
       if ("save" in edit)
         await api(
